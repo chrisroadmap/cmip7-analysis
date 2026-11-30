@@ -27,6 +27,6 @@
  "nlat": "80",
  "nlon": "180",
  "units": "W m-2",
- "url": "https://esg-earthlab.iap.ac.cn/thredds/fileServer/esg_dataroot/CMIP7/MIP-DRS7/CMIP7/ScenarioMIP/CAS/FGOALS-g3-5/scen7-h/r3i1p1f1/glb/mon/rsut/tavg-u-hxy-u/g100/v20260906/rsut_tavg-u-hxy-u_mon_glb_g100_FGOALS-g3-5_scen7-h_r3i1p1f1_202201-210012.nc",
+ "url": "https://esg-earthlab.iap.ac.cn/thredds/fileServer/esg_dataroot/CMIP7/MIP-DRS7/CMIP7/ScenarioMIP/CAS/FGOALS-g3-5/scen7-h/r3i1p1f1/glb/mon/rsut/tavg-u-hxy-u/g100/v20261126/rsut_tavg-u-hxy-u_mon_glb_g100_FGOALS-g3-5_scen7-h_r3i1p1f1_202201-210012.nc",
  "checksum_status": "sha256-ok"
 }

@@ -58,7 +58,7 @@ main() {
   fi
   [ $rc -eq 10 ] || fail "scan.py"
 
-  while read -r f; do [ -n "$f" ] && git rm -q --ignore-unmatch "$f"; done <"$LOG/refetch.txt"
+  while read -r f; do [ -n "$f" ] && { git rm -q --ignore-unmatch "$f"; rm -f "$f"; }; done <"$LOG/refetch.txt"
   # Documented exception (METHODS §1.1): TLS checks off for the CAS node only while its
   # certificate is invalid (curl exit 60); acquire still requires an exact sha256 match there.
   local INSECURE=()

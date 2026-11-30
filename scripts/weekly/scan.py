@@ -93,10 +93,17 @@ def main(logdir):
     }
     res["changed"] = bool(len(added) or len(removed) or reversioned or files_added or files_removed or checksum_changed)
     (logdir / "scan.json").write_text(json.dumps(res, indent=1, default=str))
-    # acquire_global_means.py skips files whose reduced CSV exists, so files in a new
-    # dataset version or with a new checksum must have their old CSV removed to be refetched
-    stale = {(k, f) for k, f in fk_new if k in set(reversioned)} | {tuple(k) for k in checksum_changed}
-    (logdir / "refetch.txt").write_text("".join(f"derived/monthly/{k}/{f[:-3]}.csv\n" for k, f in sorted(stale)))
+    # acquire_global_means.py skips files whose reduced CSV exists and writes derived/attrs/<dskey>.json
+    # only when it is missing (dskey has no version). So: a new dataset version or a withdrawn dataset
+    # loses every CSV of that dataset and its attrs; a withdrawn file or a file with a new checksum
+    # loses its CSV. Paths are listed for `git rm` in refresh.sh.
+    drop = set()
+    for k in set(reversioned) | set(removed):
+        drop |= {str(q.relative_to(ROOT)) for q in (ROOT / "derived" / "monthly" / k).glob("*.csv")}
+        drop.add(f"derived/attrs/{k}.json")
+    drop |= {f"derived/monthly/{k}/{f[:-3]}.csv" for k, f in files_removed}
+    drop |= {f"derived/monthly/{k}/{f[:-3]}.csv" for k, f in checksum_changed}
+    (logdir / "refetch.txt").write_text("".join(f"{x}\n" for x in sorted(drop)))
     print(f"baseline {base_rel}: {len(base)} files; new: {len(new)} files; +{len(added)} datasets "
           f"(+{len(files_added)} files, {res['files_added_GB']} GB); removed {len(removed)}; "
           f"reversioned {len(reversioned)}; checksum changed {len(checksum_changed)}; new models {res['new_models']}")

@@ -21,12 +21,12 @@
  "external_variables": "areacella",
  "title": "FGOALS-g3-5 output prepared for CMIP7",
  "coslat_minus_bnds_first_step": "1.206456696784585",
- "time_units": "days since 2272-01-01 00:00:00",
+ "time_units": "days since 2022-01-01 00:00:00",
  "calendar": "365_day",
  "weight_kind": "lat_bnds",
  "nlat": "80",
  "nlon": "180",
  "units": "K",
- "url": "https://esg-earthlab.iap.ac.cn/thredds/fileServer/esg_dataroot/CMIP7/MIP-DRS7/CMIP7/ScenarioMIP/CAS/FGOALS-g3-5/scen7-h/r6i1p1f1/glb/mon/tas/tavg-h2m-hxy-u/g100/v20260906/tas_tavg-h2m-hxy-u_mon_glb_g100_FGOALS-g3-5_scen7-h_r6i1p1f1_227201-235012.nc",
- "checksum_status": "sha256-ok, tls-unverified"
+ "url": "https://esg-earthlab.iap.ac.cn/thredds/fileServer/esg_dataroot/CMIP7/MIP-DRS7/CMIP7/ScenarioMIP/CAS/FGOALS-g3-5/scen7-h/r6i1p1f1/glb/mon/tas/tavg-h2m-hxy-u/g100/v20261126/tas_tavg-h2m-hxy-u_mon_glb_g100_FGOALS-g3-5_scen7-h_r6i1p1f1_202201-210012.nc",
+ "checksum_status": "sha256-ok"
 }

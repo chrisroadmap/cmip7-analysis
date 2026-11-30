@@ -106,10 +106,16 @@ def main():
     if ("FGOALS-g3-5", "relabel-same-label") in exc.index:
         fg = sc_used[(sc_used.model == "FGOALS-g3-5") & (sc_used.rule == "relabel-same-label")]
         fy = sorted(fg.first_year_in_file.unique())
-        exc_html += (f"<li>FGOALS-g3-5: all {len(fg)} scen7 runs are 79 years long, but "
-                     f"their time axes start in {', '.join(map(str, fy))} depending on the member, and every run names "
-                     "historical r1 as parent with a branch date in 1855. The values clearly run 2022–2100, so each run is "
-                     "relabelled to 2022–2100 and joined to the historical member with the same number. That pairing is "
+        if fy == [2022]:   # first scenario year (historical ends 2021)
+            fg_txt = (f"<li>FGOALS-g3-5: all {len(fg)} scen7 runs cover 2022–2100, but every run names historical r1 "
+                      "as parent with a branch date in 1855, so the parent cannot be read from the metadata. Each run "
+                      "is joined to the historical member with the same number. That pairing is ")
+        else:
+            fg_txt = (f"<li>FGOALS-g3-5: all {len(fg)} scen7 runs are 79 years long, but "
+                      f"their time axes start in {', '.join(map(str, fy))} depending on the member, and every run names "
+                      "historical r1 as parent with a branch date in 1855. The values clearly run 2022–2100, so each run is "
+                      "relabelled to 2022–2100 and joined to the historical member with the same number. That pairing is ")
+        exc_html += (fg_txt +
                      "an assumption: neither monthly continuity at the join nor matching scen7-h with scen7-vl runs "
                      "identifies the true parent. Their 2022–2026 mean is "
                      f"{fg.offset_5yr.mean():+.2f} °C (SD {fg.offset_5yr.std():.2f}) relative to the parent's 2017–2021, "
