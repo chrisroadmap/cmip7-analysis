@@ -2,7 +2,7 @@
 non-co2-forcing/data/cmip6-hbf/cmip_data:
 
   <out>/<model>/<experiment>/<model>_<experiment>_<member>_anomalies.csv
-  columns: year,tas,rlut,rsut,rsdt      (tas in K, fluxes in W m-2; year is the run's own calendar year)
+  columns: year,tas,rlut,rsut,rsdt[,co2]   (tas in K, fluxes in W m-2; year is the run's own calendar year)
 
 Anomaly = annual global mean minus the parent control's OLS line (fitted over the control's full
 record, per variable) evaluated at the run's contemporaneous control years. The CMIP6 piControl
@@ -18,6 +18,11 @@ they continue the line their historical run used. Scenario runs whose parent was
 are skipped and listed. Where the aligned years run past the control's end the line is
 extrapolated (counted in the printed summary).
 
+esm-* experiments (esm-hist, esm-piControl, esm-scen7-*) also get a `co2` column: the run's own
+annual global-mean atmospheric CO2 in ppm, absolute rather than an anomaly (scripts/export_co2.py:
+co2mass-derived where published, else near-surface; needs scripts/acquire_co2.py to have run).
+Runs without CO2 output, or whose years it does not cover, are left without or with a blank value.
+
 Radiation columns (rlut, rsut, rsdt) are written only when all three are fully acquired for both
 the run and its control; otherwise the file has tas alone. Control member: the run's
 parent_variant_label if published, else the first member.
@@ -31,6 +36,7 @@ import pandas as pd
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I drops the script dir
 import cmiplib as L  # noqa: E402
 import eei as E  # noqa: E402  (module level only defines; main is guarded)
+import export_co2 as C  # noqa: E402
 
 CONTROL = {"historical": "piControl", "1pctCO2": "piControl", "abrupt-4xCO2": "piControl",
            "scen7-m": "piControl", "scen7-h": "piControl", "scen7-vl": "piControl",
@@ -73,6 +79,14 @@ def pick_control(model, cexp, want):
     return {"member": mem, "series": s, "attrs": a, "fit": fits}
 
 
+def add_co2(df, co2_runs, model, exp, mem):
+    """Append the run's annual CO2 (ppm) for esm-* experiments, aligned on year; blank where absent."""
+    if not exp.startswith("esm-") or (model, exp, mem) not in co2_runs:
+        return df
+    x, _ = C.co2_series(co2_runs[(model, exp, mem)])
+    return df if x is None else df.join(x, how="left")
+
+
 def write(path, df):
     path.parent.mkdir(parents=True, exist_ok=True)
     df.round(8).to_csv(path, index_label="year")
@@ -85,6 +99,7 @@ def main():
     args = ap.parse_args()
     out = pathlib.Path(args.out)
     E.COMPLETE = E._complete()
+    co2_runs = C.co2_runs(args.model) if (L.ROOT / "derived" / "co2").exists() else {}
     sc = pd.read_csv(L.ROOT / "outputs" / "splice_check.csv")
     parent = {(r.model, r.scenario, r.member): r for r in sc.itertuples()}
     models = sorted({p.name.split(".")[4] for p in L.MONTHLY.glob("MIP-DRS7.CMIP7.*.tas.*")})
@@ -102,7 +117,8 @@ def main():
                 if exp in CONTROL.values() and exp == cexp:   # a control run: its own line
                     x = pd.DataFrame({v: s[v] - np.polyval(np.polyfit(s[v].index.to_numpy(float), s[v].to_numpy(), 1),
                                                            s[v].index.to_numpy(float)) for v in s})
-                    write(out / model / exp / f"{model}_{exp}_{mem}_anomalies.csv", x[[v for v in VARS if v in x]])
+                    x = add_co2(x[[v for v in VARS if v in x]], co2_runs, model, exp, mem)
+                    write(out / model / exp / f"{model}_{exp}_{mem}_anomalies.csv", x)
                     n_files += 1
                     continue
                 # contemporaneous control years
@@ -149,7 +165,8 @@ def main():
                 df = df[[v for v in VARS if v in df]]
                 if "rlut" not in df:
                     notes.append(f"{model} {exp} {mem}: tas only (no radiation for run or control)")
-                write(out / model / exp / f"{model}_{exp}_{mem}_anomalies.csv", df.dropna())
+                df = add_co2(df.dropna(), co2_runs, model, exp, mem)
+                write(out / model / exp / f"{model}_{exp}_{mem}_anomalies.csv", df)
                 n_files += 1
     print(f"{n_files} files under {out}")
     summary = pd.Series([n.split(": ")[-1].split(" (")[0] if ":" in n else n for n in notes]).str.replace(r"\d+", "N", regex=True)
