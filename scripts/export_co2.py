@@ -49,6 +49,29 @@ def annual_ppm(dskey, var):
     return a
 
 
+def co2_runs(models=None):
+    """{(model, exp, member): {"mass": dskey, "surface": dskey}} for fully acquired runs."""
+    runs = {}
+    for k in sorted(complete_keys()):
+        p = k.split(".")
+        model, exp, mem, var, br = p[4], p[5], p[6], p[9], p[10]
+        if models and model not in models:
+            continue
+        if var == "co2mass":
+            runs.setdefault((model, exp, mem), {})["mass"] = k
+        elif var == "co2" and br == SURF:
+            runs.setdefault((model, exp, mem), {})["surface"] = k
+    return runs
+
+
+def co2_series(src, source="auto"):
+    """Annual global-mean CO2 (ppm) for one run's {"mass","surface"} dict, or None."""
+    use = {"auto": "mass" if "mass" in src else "surface"}.get(source, source)
+    if use not in src:
+        return None, use
+    return annual_ppm(src[use], "co2mass" if use == "mass" else "co2").rename("co2"), use
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(L.ROOT / "outputs" / "cmip7_co2" / "cmip_data"))
@@ -56,24 +79,11 @@ def main():
     ap.add_argument("--model", nargs="*")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
-    done = complete_keys()
-    runs = {}   # (model, exp, member) -> {"mass": dskey, "surface": dskey}
-    for k in sorted(done):
-        p = k.split(".")
-        model, exp, mem, var, br = p[4], p[5], p[6], p[9], p[10]
-        if a.model and model not in a.model:
-            continue
-        if var == "co2mass":
-            runs.setdefault((model, exp, mem), {})["mass"] = k
-        elif var == "co2" and br == SURF:
-            runs.setdefault((model, exp, mem), {})["surface"] = k
+    runs = co2_runs(a.model)
     rows = []
     for (model, exp, mem), src in sorted(runs.items()):
-        use = {"auto": "mass" if "mass" in src else "surface"}.get(a.source, a.source)
-        if use not in src:
-            continue
-        x = annual_ppm(src[use], "co2mass" if use == "mass" else "co2").rename("co2")
-        if not len(x):
+        x, use = co2_series(src, a.source)
+        if x is None or not len(x):
             continue
         path = out / model / exp / f"{model}_{exp}_{mem}_co2.csv"
         path.parent.mkdir(parents=True, exist_ok=True)
