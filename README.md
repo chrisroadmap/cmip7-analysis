@@ -25,6 +25,7 @@ CMIP6 validation data come from the Pangeo cloud archive and need a separate ven
 | 5b. CMIP6 historical metrics from the H22 supporting data (descriptive) | `scripts/cmip6_historical.py` | `outputs/cmip6_historical_metrics.csv`, `cmip6_splice_sensitivity.csv`, `cmip6_h22_checks.txt` |
 | 5c. Earth's energy imbalance vs observations (obs inputs vendored once by `scripts/obs_eei.py`) | `scripts/eei.py` | `derived/eei/`, `outputs/eei_metrics.csv`, `eei_obs.csv`, `eei_tests.csv`, `eei_control.csv`, `eei_sensitivity.csv` |
 | 5d. Future-scenario diagnostics: control-corrected EEI (`eei.py` also writes `derived/eei/<model>.<scenario>.csv`) and GSAT warming, per decade and per year to the end of each scenario | `scripts/projection_diagnostics.py` | `outputs/projection_decadal.csv`, `projection_annual.csv`, `eei_scenario_runs.csv` |
+| 5e. Annual anomalies vs piControl in the CMIP6 `cmip_data` layout (CSV) | `scripts/export_anomalies.py [--out DIR]` | `outputs/cmip7_anomalies/cmip_data/<model>/<experiment>/<model>_<experiment>_<member>_anomalies.csv` |
 | 6. Figures | `scripts/figures_gmst.py`, `scripts/figures_sensitivity.py`, `scripts/figures_eei.py` | `figures/fig01–fig08`, `fig02b` (PNG + PDF), `outputs/lineage_pairs.csv` |
 | 7. Dataset citation table | `scripts/dataset_table.py` | `outputs/cmip7_dataset_table.csv` |
 | 8. Report (GitHub Pages) | `scripts/build_report.py` | `docs/index.html`, `docs/figures/` |
