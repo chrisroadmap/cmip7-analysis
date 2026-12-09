@@ -1,12 +1,21 @@
 ACCESS-ESM1-6 1pctCO2 r1i1p1f1: tas only (no radiation for run or control)
 CNRM-ESM2-1e historical r2i1p1f1: no piControl published, skipped
+CanESM5-1 historical r1i1p2f1: tas only (no radiation for run or control)
+CanESM5-1 historical r2i1p2f1: tas not fully acquired
+CanESM5-1 historical r3i1p2f1: tas not fully acquired
+CanESM5-1 historical r4i1p2f1: tas not fully acquired
+CanESM5-1 historical r5i1p2f1: tas not fully acquired
 CanESM5-1 historical r14i1p2f1 tas: 2 yr beyond control piControl r1i1p2f1 (extrapolated)
 CanESM5-1 historical r15i1p2f1 tas: 12 yr beyond control piControl r1i1p2f1 (extrapolated)
 CanESM5-1 historical r16i1p2f1 tas: 22 yr beyond control piControl r1i1p2f1 (extrapolated)
 CanESM5-1 historical r17i1p2f1 tas: 32 yr beyond control piControl r1i1p2f1 (extrapolated)
+CanESM5-1 historical r18i1p2f1: tas not fully acquired
 CanESM5-1 historical r19i1p2f1 tas: 52 yr beyond control piControl r1i1p2f1 (extrapolated)
+CanESM5-1 historical r20i1p2f1 tas: 62 yr beyond control piControl r1i1p2f1 (extrapolated)
 CanESM5-1 historical r21i1p2f1 tas: 72 yr beyond control piControl r1i1p2f1 (extrapolated)
 CanESM5-1 historical r22i1p2f1 tas: 82 yr beyond control piControl r1i1p2f1 (extrapolated)
+CanESM5-1 historical r23i1p2f1 tas: 92 yr beyond control piControl r1i1p2f1 (extrapolated)
+CanESM5-1 historical r24i1p2f1: tas not fully acquired
 CanESM5-1 historical r25i1p2f1 tas: 112 yr beyond control piControl r1i1p2f1 (extrapolated)
 CanESM5-1 1pctCO2 r1i1p2f1: tas only (no radiation for run or control)
 CanESM6-0-MR 1pctCO2 r1i1p1f1: tas only (no radiation for run or control)
@@ -130,6 +139,9 @@ KACE-2-0-G scen7-vl r1i1p1f1: no piControl published, skipped
 KACE-2-0-G scen7-vl r2i1p1f1: no piControl published, skipped
 KACE-2-0-G scen7-vl r7i1p1f1: no piControl published, skipped
 UKCM2-0-LL 1pctCO2 r1i1p1f1: tas only (no radiation for run or control)
+UKCM2-0-LL scen7-h r3i1p1f1: parent join rejected or absent, skipped
+UKCM2-0-LL scen7-h r5i1p1f1: parent join rejected or absent, skipped
+UKCM2-0-LL scen7-h r6i1p1f1: parent join rejected or absent, skipped
 UKCM2a-0-HH historical r3i1p1f1 tas: 22 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH historical r3i1p1f1 rlut: 22 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH historical r3i1p1f1 rsut: 22 yr beyond control piControl r1i1p1f1 (extrapolated)
