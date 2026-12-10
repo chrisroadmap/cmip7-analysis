@@ -43,8 +43,7 @@ B. Decide the verdict. It is "clean" only if ALL of the following hold:
    the user has already decided and that METHODS documents (for example the FGOALS-g3-5 relabelling,
    the KACE-2-0-G placeholder branch, the EC-Earth3-ESM-1-1 r4 joins). Describe them in the summary,
    but they are not reasons for "review" unless the new data differ from what METHODS describes.
-   An ESGF index that did not respond is not by itself a reason for "review" if `scan.json` shows no
-   withdrawn datasets; mention it in the summary. Give every reason concretely enough that a person can act on it.
+   Give every reason concretely enough that a person can act on it.
 
 C. Write two files and nothing else outside README.md / METHODS.md:
    - `{LOG}/verdict.json`: `{"verdict": "clean" | "review", "reasons": ["..."]}`.

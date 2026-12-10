@@ -44,12 +44,24 @@ main() {
   fi
 
   # Retry while an ESGF index does not respond (intake-esgf then warns that results may be incomplete)
+  # or the query hangs. The query normally takes about a minute; perl's alarm survives exec and stops it
+  # after 30 min (exit 142). An incomplete manifest would make the datasets on the missing index look
+  # withdrawn, and scan.py would delete their CSVs, so after 3 tries the run fails instead.
+  local ok=0 mrc
   for try in 1 2 3; do
-    "$PY" -I scripts/build_manifest.py > "$LOG/manifest.txt" 2>&1 || fail "manifest query (see $LOG/manifest.txt)"
-    tail -1 "$LOG/manifest.txt"
-    grep -q "failed to return a response" "$LOG/manifest.txt" || break
-    echo "an ESGF index did not respond (try $try)"; [ $try -lt 3 ] && sleep 900
+    perl -e 'alarm shift; exec @ARGV' 1800 "$PY" -I scripts/build_manifest.py > "$LOG/manifest.txt" 2>&1; mrc=$?
+    if [ $mrc -eq 142 ]; then
+      echo "manifest query timed out after 30 min (try $try)"
+    elif [ $mrc -ne 0 ]; then
+      fail "manifest query (see $LOG/manifest.txt)"
+    else
+      tail -1 "$LOG/manifest.txt"
+      grep -q "failed to return a response" "$LOG/manifest.txt" || { ok=1; break; }
+      echo "an ESGF index did not respond (try $try)"
+    fi
+    [ $try -lt 3 ] && sleep 900
   done
+  [ $ok -eq 1 ] || fail "ESGF query incomplete after 3 tries (see $LOG/manifest.txt)"
   "$PY" -I scripts/weekly/scan.py "$LOG"; local rc=$?
   if [ $rc -eq 0 ]; then
     git reset -q --hard && git clean -fdq
