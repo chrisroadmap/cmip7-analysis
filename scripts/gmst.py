@@ -49,8 +49,8 @@ ORDER = ["CanESM6-0-MR", "CanESM5-1", "UKESM1-3-LL", "UKCM2-0-LL", "UKCM2a-0-HH"
          "CAS-ESM2-1-CSM", "EC-Earth3-ESM-1-1", "CNRM-ESM2-1e", "KACE-2-0-G", "FGOALS-g3-5", "ICON-XPP-1-1"]
 _found = L.models_cmip7()
 MODELS = [m for m in ORDER if m in _found] + sorted(_found - set(ORDER))
-SCEN = {"historical": ["scen7-m", "scen7-h", "scen7-vl"],              # splice preference order
-        "esm-hist": ["esm-scen7-m", "esm-scen7-h", "esm-scen7-vl"]}
+SCEN = {"historical": ["scen7-m", "scen7-h", "scen7-vl", "scen7-hl", "scen7-ml", "scen7-l", "scen7-ln"],              # splice preference order
+        "esm-hist": ["esm-scen7-m", "esm-scen7-h", "esm-scen7-vl", "esm-scen7-hl", "esm-scen7-ml", "esm-scen7-l", "esm-scen7-ln"]}
 CONTROL = {"historical": "piControl", "esm-hist": "esm-piControl"}
 # metric -> (kind, y0, y1); ΔT windows are relative to 1850–1900
 METRICS = {"dT_2012_2021": ("mean", 2012, 2021), "dT_2015_2024": ("mean", 2015, 2024),
