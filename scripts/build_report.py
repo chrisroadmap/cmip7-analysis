@@ -127,10 +127,10 @@ def main():
             fg_txt += (f" and to the {ok.offset_5yr.mean():+.2f} °C of the {len(ok)} runs of members {rng(ok)}, whose "
                        "metadata name their own-numbered historical run as parent with a branch in 2022")
         exc_html += fg_txt + ".</li>"
-    # the scenario that continues each member in the headline metrics (gmst.py preference m > h > vl)
+    # the scenario that continues each member in the headline metrics (gmst.py preference m > h > vl > hl > ml > l > ln)
     def headline_scen(model, member):
         have = set(sc_used[(sc_used.model == model) & (sc_used.member == member)].scenario)
-        for suffix in ("m", "h", "vl"):
+        for suffix in ("m", "h", "vl", "hl", "ml", "l", "ln"):
             for x in (f"scen7-{suffix}", f"esm-scen7-{suffix}"):
                 if x in have:
                     return x
@@ -328,11 +328,11 @@ def main():
         def n(e, var="tas"):
             x = g[(g.experiment_id == e) & g.variable.str.startswith(var + "_")]
             return x.variant_label.nunique()
-        sc = "/".join(str(n(f"scen7-{s}") or "–") for s in ("h", "m", "vl"))
-        esc_ = "/".join(str(n(f"esm-scen7-{s}") or "–") for s in ("h", "m", "vl"))
+        sc = "/".join(str(n(f"scen7-{s}") or "–") for s in ("h", "hl", "m", "ml", "l", "vl", "ln"))
+        esc_ = "/".join(str(n(f"esm-scen7-{s}") or "–") for s in ("h", "hl", "m", "ml", "l", "vl", "ln"))
         hold.append([f"<b>{esc(src)}</b>", esc(g.institution_id.iloc[0]), n("historical") or "–", n("esm-hist") or "–",
                      sc, esc_, "✓" if n("abrupt-4xCO2", "rlut") else "–", "✓" if n("1pctCO2") else "–"])
-    hold_tab = table(["Model", "Institution", "historical", "esm-hist", "scen7 h/m/vl", "esm-scen7 h/m/vl",
+    hold_tab = table(["Model", "Institution", "historical", "esm-hist", "scen7 h/hl/m/ml/l/vl/ln", "esm-scen7 h/hl/m/ml/l/vl/ln",
                       "abrupt-4xCO2 radiation", "1pctCO2"], hold, "num")
 
     hot_txt = ", ".join(hot_models)
@@ -503,8 +503,8 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
 
 <section>
   <h2>Projections</h2>
-  <div class="prose"><p>{n_proj} models have scenario runs joined to a published historical parent so far, through 2100 for scen7-h,
-  scen7-m and scen7-vl{(' (' + esc(' and '.join(sorted(set(m for m, _ in exc.index)))) + ' only through documented metadata exceptions; see Validation and data checks)') if len(exc) else ''}.
+  <div class="prose"><p>{n_proj} models have scenario runs joined to a published historical parent so far, through 2100 for the scen7-h,
+  scen7-m and scen7-vl scenarios, with scen7-hl, -ml, -l and -ln also included where published{(' (' + esc(' and '.join(sorted(set(m for m, _ in exc.index)))) + ' only through documented metadata exceptions; see Validation and data checks)') if len(exc) else ''}.
   Under scen7-h, 2081–2100 warming ranges from {f2(p_h.dT_2081_2100.min())} to {f2(p_h.dT_2081_2100.max())} °C across
   models and tracks; under scen7-vl, from {f2(p_vl.dT_2081_2100.min())} to {f2(p_vl.dT_2081_2100.max())} °C. {n_proj_warm} of
   these {n_proj} warm more than observed over 2012–2021 in at least one track, so they should not be read as a CMIP7

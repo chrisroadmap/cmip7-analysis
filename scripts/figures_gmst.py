@@ -181,7 +181,7 @@ def fig02b(h6):
 
 def fig03(obs, pm):
     """One panel per model; colour = scenario, line style = concentration vs emissions driven."""
-    scen = [("vl", "Very low (vl)"), ("m", "Medium (m)"), ("h", "High (h)")]
+    scen = [("vl", "Very low (vl)"), ("hl", "High-to-low (hl)"), ("m", "Medium (m)"), ("h", "High (h)")]
     tracks = [("scen7", "Conc.", "-"), ("esm-scen7", "Emis.", (0, (3, 1.5)))]
     mods = [m for m in MODELS if any(load(m, f"{t}-{s}") is not None for t, _, _ in tracks for s, _ in scen)]
     nr = -(-len(mods) // 3)
