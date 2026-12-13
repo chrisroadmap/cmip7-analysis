@@ -41,7 +41,7 @@ SEC = 365.25 * 86400
 A_EARTH = 4 * np.pi * 6.371e6 ** 2
 HIST_END, LAST = 2021, 2024
 CONTROL = {"historical": "piControl", "esm-hist": "esm-piControl"}
-SCEN = {"historical": ["scen7-m", "scen7-h", "scen7-vl"], "esm-hist": ["esm-scen7-m", "esm-scen7-h", "esm-scen7-vl"]}
+SCEN = {"historical": ["scen7-m", "scen7-h", "scen7-vl", "scen7-hl", "scen7-ml", "scen7-l", "scen7-ln"], "esm-hist": ["esm-scen7-m", "esm-scen7-h", "esm-scen7-vl", "esm-scen7-hl", "esm-scen7-ml", "esm-scen7-l", "esm-scen7-ln"]}
 # Ocean share of Earth's heat gain (von Schuckmann et al. 2023: "about 89 %" for 1971-2020 and
 # 2006-2020); AR6 SPM A.4.2 "91%" as a sensitivity
 F_OCEAN, F_OCEAN_ALT = 0.89, 0.91
@@ -192,7 +192,7 @@ def build(model, joins):
         if c is None:
             ctl_rows.append({"model": model, "track": hexp, "control": cexp, "note": "no control radiation published"})
             continue
-        cols, raw_cols = {}, {}
+        cols, raw_cols, inside = {}, {}, []
         scols = {s: {} for s in SCEN[hexp]}
         for mem in mems:
             h, ha = net(model, hexp, mem)
