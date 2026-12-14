@@ -9,6 +9,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 man = pd.read_csv(ROOT / "inventory" / "manifest_latest.csv")
 log = pd.read_csv(ROOT / "derived" / "acquire_log.csv")
 log = log.sort_values("utc").drop_duplicates(["dskey", "filename"], keep="last")
+# only files of the current manifest (a re-versioned dataset keeps log rows of withdrawn files)
+log = log.merge(man[["dskey", "filename"]], on=["dskey", "filename"])
 rows, pending = [], []
 for dk, g in man.groupby("dskey"):
     af = ROOT / "derived" / "attrs" / f"{dk}.json"

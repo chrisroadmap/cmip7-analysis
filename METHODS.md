@@ -72,9 +72,9 @@ is ongoing daily; every number here is specific to that snapshot and will change
     regular 1° × 1.25° grid with bounds), and a 1,000-year `piControl` r1i1p1f1 (model years 1–1000,
     `tas` and radiation), all checksum-verified. The historical run declares that control as parent and
     branches at control year 101. It has no scenario or idealised runs. Its energy imbalance is in the
-    EEI analysis (2005–2019 only, as the run ends in 2021). It is not in the GSAT analysis: `gmst.py`
-    takes its models from a fixed list that does not include it, so it has no row in
-    `historical_metrics.csv` and is not part of the 2012–2021 counts.
+    EEI analysis (2005–2019 only, as the run ends in 2021). In the GSAT analysis its 2012–2021 warming is
+    1.23 °C vs 1850–1900 (z = 0.79 with the control σ_iv of 0.086 °C; drift corrections change it by
+    ≤ 0.007 °C) and its 1980–2021 trend 0.24 °C/decade (z = 0.89), so it is consistent with observations.
   - **ICON-XPP-1-1** (DWD) has one `historical` member, r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`,
     1850–2021, regular 1° grid with bounds), acquired and checksum-verified. Its declared parent
     `piControl r1i1p1f1` is not published. It is shown in the GSAT figures and tables (2012–2021
@@ -271,6 +271,8 @@ was computed.
 - The ±1 yr branch shifts move CMIP7 ECS by ≤ 0.01 °C and TCR by ≤ 0.004 °C (`outputs/cmip7_sensitivity.csv`).
 
 ### 2.6 Historical warming (`scripts/gmst.py`)
+- Models: every model with an acquired `historical` or `esm-hist` `tas` file (found from the files, as
+  in `eei.py`), so a newly published model enters without a code change.
 - Per member: annual tas → anomaly vs that member's own 1850–1900 mean. Historical runs are truncated
   at 2021 (one UKCM2a-0-HH member extends to December 2022, CAS-ESM2-1-CSM to November 2022).
 - Per model: the value is the **mean of per-member metrics** over members covering the window
@@ -310,7 +312,7 @@ was computed.
   2012–2021; the control's 0.127 °C would give 1.00). The rule matters most for UKCM2-0-LL 2015–2024
   warming: only 5 of its 21 members reach 2024, and their spread (0.039 °C) is far below the control's
   0.204 °C, which is used (z = 1.09; the previous rule gave 2.85). That metric is not part of any headline
-  count; the 2015–2024 count of models warmer than observed drops from 5 to 4 of 7 with this change.
+  count; the 2015–2024 count of models warmer than observed is 4 of 7 (5 of 7 under the previous rule).
   Headline counts are conservative toward the
   "too warm" claim: a model counts only if every published track exceeds the threshold.
 - **Control drift** (`outputs/drift_check.csv`, sensitivity only). Two corrections, each converted
@@ -321,8 +323,8 @@ was computed.
     `historical` members (r14–r25), which branch at control years 6731–6841 while the published piControl `tas`
     covers 6500–6900, and for FGOALS-g3-5 r1–r6, which branch at year 6 of a control covering 1400–2399). Over 172 yr this mixes drift
     with centennial variability, which the member spread already samples, so it is the weaker test.
-  Headline count of models warmer than observed over 2012–2021: 4 of 8 raw, 4 of 8 with the full-record
-  correction, 4 of 8 with the segment correction. Notable cases (raw / full-record /
+  Headline count of models warmer than observed over 2012–2021: 4 of 9 raw, 4 of 9 with the full-record
+  correction, 4 of 9 with the segment correction. Notable cases (raw / full-record /
   segment, °C): UKCM2-0-LL 1.38 / 1.36 / 1.28, whose control has strong centennial variability
   (century means 12.95–13.47 °C; segment slopes −0.034 to 0.037 °C/decade for branches at control years
   2100–2500, full-record 0.002). Its members branch every 20 control years, so the members sample that

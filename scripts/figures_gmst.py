@@ -19,9 +19,8 @@ from matplotlib.patches import Patch  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 GD, OUT, FIG = ROOT / "derived" / "gmst", ROOT / "outputs", ROOT / "figures"
-MODELS = ["CanESM6-0-MR", "CanESM5-1", "UKESM1-3-LL", "UKCM2-0-LL", "UKCM2a-0-HH", "ACCESS-ESM1-6",
-          "CAS-ESM2-1-CSM", "EC-Earth3-ESM-1-1", "CNRM-ESM2-1e", "KACE-2-0-G", "FGOALS-g3-5",
-          "ICON-XPP-1-1"]
+# models and their order as analysed by gmst.py
+MODELS = list(dict.fromkeys(pd.read_csv(OUT / "historical_metrics.csv").query("track != 'obs'").model))
 OBS_END = 2025
 
 

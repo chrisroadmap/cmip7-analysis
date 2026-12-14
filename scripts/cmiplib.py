@@ -76,6 +76,12 @@ def load_cmip7(source, exp, member, var):
     return annual(mon, var, at["calendar"], k), at
 
 
+def models_cmip7(exps=("historical", "esm-hist"), var="tas"):
+    """source_ids with at least one acquired file of `var` in any of `exps`."""
+    return {h.name.split(".")[4] for e in exps
+            for h in MONTHLY.glob(f"MIP-DRS7.CMIP7.*.*.*.{e}.*.glb.mon.{var}.*")}
+
+
 def members_cmip7(source, exp, var="tas"):
     out = []
     for h in MONTHLY.glob(f"MIP-DRS7.CMIP7.*.*.{source}.{exp}.*.glb.mon.{var}.*"):
