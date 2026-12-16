@@ -1,4 +1,5 @@
 model,experiment,member,source,first_year,last_year,n_years,other_source_available
+CNRM-ESM2-1e,esm-hist,r6i1p1f1,surface,1850,2021,172,
 CanESM5-1,esm-hist,r10i1p2f1,mass,1850,2021,172,
 CanESM5-1,esm-hist,r11i1p2f1,mass,1850,2021,172,
 CanESM5-1,esm-hist,r12i1p2f1,mass,1850,2021,172,
@@ -44,6 +45,7 @@ CanESM5-1,esm-scen7-vl,r5i1p2f1,mass,2022,2100,79,
 EC-Earth3-ESM-1-1,esm-hist,r1i1p1f1,mass,1850,2021,172,
 EC-Earth3-ESM-1-1,esm-hist,r4i1p1f1,mass,1850,2021,172,
 EC-Earth3-ESM-1-1,esm-scen7-h,r1i1p1f1,mass,2022,2100,79,
+EC-Earth3-ESM-1-1,esm-scen7-hl,r1i1p1f1,mass,2022,2100,79,
 EC-Earth3-ESM-1-1,esm-scen7-vl,r1i1p1f1,mass,2022,2100,79,
 UKESM1-3-LL,esm-hist,r2i1p1f1,surface,1850,2021,172,
 UKESM1-3-LL,esm-hist,r3i1p1f1,surface,1850,2021,172,

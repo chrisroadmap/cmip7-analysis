@@ -38,6 +38,14 @@ without downloading anything. Steps 1–2 move about 400 GB over ESGF and are re
 change daily, so a fresh step 1 will not reproduce the 2026-12-21 manifest; `inventory/manifest_2026-12-21.csv`
 records exactly what was used.
 
+`scripts/run_all.sh` runs the steps above in order and stops at the first failure, writing one log per
+step to `logs/run_all_<timestamp>/`. By default it runs steps 1–2 (twice for acquisition, to retry
+transient failures), the CO2 pipeline (5f, before 5e) and steps 4–8 except the CMIP6-only parts.
+`--no-download` skips the ESGF steps (1, 2 and the CO2 manifest/acquisition) and regenerates everything from the
+committed derived files. `--with-cmip6` adds step 3 (in `.venv-acq`), `sensitivity.py cmip6` and 5b.
+`--accept-stale` and `--insecure-host <host>` go to `acquire_global_means.py`. It does not touch git
+and does not update the numbers in README.md and METHODS.md, so review the diff and do both yourself.
+
 ### Weekly refresh
 
 `scripts/weekly/refresh.sh` runs every Sunday night (launchd) from a separate clone:
