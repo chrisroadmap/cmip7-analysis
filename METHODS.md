@@ -12,7 +12,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
   sizes, sha256 checksums, versions; latest version per dataset only). Both indexes responded when this
   manifest was built, and no dataset in the previous manifest is missing from this one.
 - Branded variables: `tas_tavg-h2m-hxy-u` (monthly, region `glb`); `rsdt`, `rsut`, `rlut`
-  `_tavg-u-hxy-u` (monthly) for piControl and abrupt-4xCO2 (ECS) and for historical, esm-hist,
+  `_tavg-u-hxy-u` (monthly) for piControl and abrupt-4xCO2 (ECS), 1pctCO2, and for historical, esm-hist,
   esm-piControl and the scen7/esm-scen7 files that start by 2024 (energy imbalance, §2.10). Sub-monthly output is not used:
   CAS-ESM2-1-CSM `scen7-vl` publishes `tas` only as 3-hourly fields, so it is absent here.
 - Experiments: `historical`, `esm-hist`, `piControl`, `esm-piControl`, `abrupt-4xCO2`, `1pctCO2`,

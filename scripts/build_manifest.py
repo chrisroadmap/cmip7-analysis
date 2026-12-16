@@ -10,17 +10,13 @@ from intake_esgf import ESGFCatalog
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 INV = ROOT / "inventory"
 
-# Experiments needing only tas
-TAS_EXPS = ["historical", "esm-hist", "piControl", "esm-piControl", "abrupt-4xCO2", "1pctCO2",
-            "scen7-h", "scen7-hl", "scen7-m", "scen7-ml", "scen7-l", "scen7-vl", "scen7-ln",
-            "esm-scen7-h", "esm-scen7-hl", "esm-scen7-m", "esm-scen7-ml", "esm-scen7-l",
-            "esm-scen7-vl", "esm-scen7-ln"]
-# TOA radiation: Gregory regression (piControl, abrupt-4xCO2) and Earth energy imbalance
-# (historical runs, their controls, and all scenario runs)
-RAD_EXPS = ["piControl", "abrupt-4xCO2", "esm-piControl", "historical", "esm-hist",
-            "scen7-h", "scen7-hl", "scen7-m", "scen7-ml", "scen7-l", "scen7-vl", "scen7-ln",
-            "esm-scen7-h", "esm-scen7-hl", "esm-scen7-m", "esm-scen7-ml", "esm-scen7-l",
-            "esm-scen7-vl", "esm-scen7-ln"]
+# Experiments for tas and TOA radiation (rsdt, rsut, rlut): warming, Gregory regression
+# (piControl, abrupt-4xCO2), TCR (1pctCO2), and Earth energy imbalance (historical runs,
+# their controls, and all scenario runs)
+EXPS = ["historical", "esm-hist", "piControl", "esm-piControl", "abrupt-4xCO2", "1pctCO2",
+        "scen7-h", "scen7-hl", "scen7-m", "scen7-ml", "scen7-l", "scen7-vl", "scen7-ln",
+        "esm-scen7-h", "esm-scen7-hl", "esm-scen7-m", "esm-scen7-ml", "esm-scen7-l",
+        "esm-scen7-vl", "esm-scen7-ln"]
 
 KEYF = ["drs_specs", "project", "activity_id", "institution_id", "source_id", "experiment_id",
         "variant_label", "region", "frequency", "variable_id", "branding", "grid_label"]
@@ -43,8 +39,8 @@ def query(variable, branding, exps):
 
 
 if __name__ == "__main__":
-    rad = query(["rsdt", "rsut", "rlut"], "tavg-u-hxy-u", RAD_EXPS)
-    df = pd.concat([query("tas", "tavg-h2m-hxy-u", TAS_EXPS), rad], ignore_index=True)
+    df = pd.concat([query("tas", "tavg-h2m-hxy-u", EXPS),
+                    query(["rsdt", "rsut", "rlut"], "tavg-u-hxy-u", EXPS)], ignore_index=True)
     # Keep only the latest version of each dataset
     df["dskey"] = df[KEYF].agg(".".join, axis=1)
     latest = df.groupby("dskey").version.transform("max")
