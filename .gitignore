@@ -12,3 +12,5 @@ reference/t7sm5_raw.txt
 derived/*stdout.txt
 outputs/*stdout.txt
 reference/zelinka/
+# scripts/run_all.sh step logs
+logs/

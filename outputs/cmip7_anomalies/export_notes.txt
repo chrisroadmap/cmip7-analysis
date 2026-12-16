@@ -1,4 +1,3 @@
-ACCESS-ESM1-6 1pctCO2 r1i1p1f1: tas only (no radiation for run or control)
 CNRM-ESM2-1e historical r2i1p1f1: no piControl published, skipped
 CanESM5-1 historical r14i1p2f1 tas: 2 yr beyond control piControl r1i1p2f1 (extrapolated)
 CanESM5-1 historical r15i1p2f1 tas: 12 yr beyond control piControl r1i1p2f1 (extrapolated)
@@ -125,6 +124,7 @@ FGOALS-g3-5 scen7-vl r12i1p1f1 rlut: 51 yr beyond control piControl r1i1p1f1 (ex
 FGOALS-g3-5 scen7-vl r12i1p1f1 rsut: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
 FGOALS-g3-5 scen7-vl r12i1p1f1 rsdt: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
 ICON-XPP-1-1 historical r1i1p1f1: no piControl published, skipped
+IPSL-CM7A 1pctCO2 r1i1p1f1: tas not fully acquired
 KACE-2-0-G historical r1i1p1f1: no piControl published, skipped
 KACE-2-0-G historical r2i1p1f1: no piControl published, skipped
 KACE-2-0-G historical r7i1p1f1: no piControl published, skipped
@@ -134,12 +134,10 @@ KACE-2-0-G scen7-h r7i1p1f1: no piControl published, skipped
 KACE-2-0-G scen7-vl r1i1p1f1: no piControl published, skipped
 KACE-2-0-G scen7-vl r2i1p1f1: no piControl published, skipped
 KACE-2-0-G scen7-vl r7i1p1f1: no piControl published, skipped
-UKCM2-0-LL 1pctCO2 r1i1p1f1: tas only (no radiation for run or control)
 UKCM2a-0-HH historical r3i1p1f1 tas: 22 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH historical r3i1p1f1 rlut: 22 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH historical r3i1p1f1 rsut: 22 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH historical r3i1p1f1 rsdt: 22 yr beyond control piControl r1i1p1f1 (extrapolated)
-UKCM2a-0-HH 1pctCO2 r1i1p1f1: tas only (no radiation for run or control)
 UKCM2a-0-HH scen7-h r1i1p1f1 tas: 1 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH scen7-h r1i1p1f1 rlut: 1 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH scen7-h r1i1p1f1 rsut: 1 yr beyond control piControl r1i1p1f1 (extrapolated)
@@ -156,7 +154,6 @@ UKCM2a-0-HH scen7-vl r2i1p1f1 tas: 51 yr beyond control piControl r1i1p1f1 (extr
 UKCM2a-0-HH scen7-vl r2i1p1f1 rlut: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH scen7-vl r2i1p1f1 rsut: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
 UKCM2a-0-HH scen7-vl r2i1p1f1 rsdt: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
-UKESM1-3-LL 1pctCO2 r1i1p1f1: tas only (no radiation for run or control)
 UKESM1-3-LL scen7-h r1i1p1f1: parent join rejected or absent, skipped
 UKESM1-3-LL scen7-h r3i1p1f1: parent join rejected or absent, skipped
 UKESM1-3-LL scen7-h r4i1p1f1: parent join rejected or absent, skipped
