@@ -74,6 +74,8 @@ def main():
             return "only a control run so far"
         if not ex & {"historical", "esm-hist", "abrupt-4xCO2", "1pctCO2"}:
             return "only scenario runs whose declared parent historical run is not yet published"
+        if ex == {"1pctCO2"}:
+            return "only 1pctCO2 radiation fields (no tas, and no control or abrupt-4xCO2 run), so no ECS or TCR can be computed"
         if man[(man.source_id == m)].experiment_id.isin(["historical", "esm-hist"]).any():
             return "historical output acquired but not yet added to the analysis"
         return "no usable run yet"
@@ -83,7 +85,10 @@ def main():
     pend_txt = "".join(f" {', '.join(ms)} {'has' if len(ms) == 1 else 'have'} {r}." for r, ms in reasons.items())
     if pending:
         pend_txt += (f" {'It is' if len(pending) == 1 else 'These are'} listed in the holdings table but not analysed.")
-    n_files, gb = len(man), man["size"].sum() / 1e9
+    n_files = len(man)
+    n_got = int(dst.files_sha256_ok.sum() + dst.files_ok_stale_index.sum())
+    gb = man["size"].sum() / 1e9
+    n_missing = n_files - n_got
     n_stale = int(dst.files_ok_stale_index.sum())
     st = dst[dst.files_ok_stale_index > 0].groupby(["source_id", "experiment_id"]).files_ok_stale_index.sum()
     stale_txt = "; ".join(f"{s} {e}: {n}" for (s, e), n in st.items())
@@ -441,7 +446,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   period and with CMIP6 for effective climate sensitivity (ECS) and transient climate response (TCR). The sample is
   small ({n_ukcaau} of {n_models} models on ESGF are from UK, Canadian and Australian centres), so these are model-by-model results, not an ensemble
   assessment.{esc(pend_txt)}</p>
-  <div class="meta"><span>{n_used} models analysed ({n_models} on ESGF)</span><span>{n_files:,} files · {gb:.0f} GB streamed</span>
+  <div class="meta"><span>{n_used} models analysed ({n_models} on ESGF)</span><span>{n_got:,} of {n_files:,} files · {gb:.0f} GB streamed</span>
   <span>{len(dst):,} datasets · all CC-BY-4.0</span><span>temperatures in °C vs 1850–1900</span>
   <span><a href="{REPO}">Code and data</a></span></div>
 </header>
@@ -605,13 +610,17 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   </div>
   {val_tab}
   <div class="prose"><ul>
-    <li>{n_files - n_stale:,} of {n_files:,} files matched their ESGF sha256 checksum. The other {n_stale} ({esc(stale_txt)})
+    <li>{n_got - n_stale:,} of {n_got:,} acquired files ({n_missing} of the {n_files:,} in the manifest could not be fetched: a data
+    node refuses the connection or returns 404 for files its index lists) matched their ESGF sha256 checksum. The other {n_stale} ({esc(stale_txt)})
     differ from the index but match the size the data node serves, consistent with files rewritten after indexing. They are
     complete and readable but cannot be checksum-verified, so CanESM5-1's ECS rests on the server copy of its control.</li>
     <li>Scenario runs are joined to their historical parent by metadata, not variant label: some UKESM1-3-LL esm-scen7 f1
     members branch from f2 esm-hist members. Runs whose declared parent is unpublished are not used
     (<code>splice_check.csv</code>).</li>
     {exc_html}{big_html}{tls_html}
+    <li>AWI-ESM3-4-2-veg-HR (all files) and the native-grid IPSL-CM7A files are on unstructured grids. Their global means use
+    cell areas computed from the vertex polygons (cell areas sum to the sphere within 0.1%). For IPSL-CM7A the regular
+    lon-lat copy (g245) is used in the analysis; the two grids' global means agree to better than 3×10⁻⁷ in every monthly value.</li>
     <li>Version tags: CanESM5-1 datasets carry <code>v20190429</code>, but their global attributes identify CMIP7 output
     created in 2026. UKESM1-3-LL <code>historical</code> is forcing variant f2, while its control and idealised runs are f1.</li>
     <li>Some datasets in the ESGF inventory are daily-maximum or daily-minimum brandings (<code>tmaxavg</code>,

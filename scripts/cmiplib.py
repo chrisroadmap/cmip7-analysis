@@ -60,6 +60,12 @@ def annual(mon, var, calendar, label=""):
 def dskey(source, exp, member, var):
     hits = sorted(MONTHLY.glob(f"MIP-DRS7.CMIP7.*.*.{source}.{exp}.{member}.glb.mon.{var}.*"))
     hits = [h for h in hits if h.name.split(".")[10] in ("tavg-h2m-hxy-u", "tavg-u-hxy-u")]
+    if len(hits) > 1:
+        # Same field published on more than one grid (IPSL-CM7A: native unstructured g243 and regular lon-lat g245):
+        # take the one reduced with lat bounds, not cell polygons.
+        reg = [h for h in hits if json.loads((ATTRS / f"{h.name}.json").read_text()).get("weight_kind") != "cell_polygons"]
+        if len(reg) == 1:
+            hits = reg
     if len(hits) != 1:
         raise FileNotFoundError(f"{source} {exp} {member} {var}: {len(hits)} matches")
     return hits[0].name

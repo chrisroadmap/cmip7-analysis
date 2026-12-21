@@ -1,6 +1,6 @@
 # CMIP7 analysis: warming and climate sensitivity (methods)
 
-Status: snapshot of ESGF holdings taken **2026-12-21** (13,346 of 13,358 manifest files acquired; the 12 missing are listed in §1.1). CMIP7 publication
+Status: snapshot of ESGF holdings taken **2026-12-21** (13,637 of 13,646 manifest files acquired; the 9 missing are listed in §1.1). CMIP7 publication
 is ongoing daily; every number here is specific to that snapshot and will change.
 
 ## 1. Data
@@ -33,10 +33,10 @@ is ongoing daily; every number here is specific to that snapshot and will change
   `scen7-vl` = "Very Low … limiting warming to 1.5C by the end of the century".
 - Acquisition: `scripts/acquire_global_means.py`. Each file is downloaded over HTTPS (dropped
   connections resume with an HTTP Range request where the node supports it), sha256-verified
-  against the index checksum (13,333 of 13,346 acquired files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
+  against the index checksum (13,624 of 13,637 acquired files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
   field is retained (peak raw footprint ≈ workers × one file). Outputs: `derived/monthly/<dataset>/`,
   global attributes in `derived/attrs/`, per-file log in `derived/acquire_log.csv`.
-- Not acquired (12 files): CanESM6-0-MR `1pctCO2` `rlut`/`rsdt`/`rsut` (6 files; the Canadian node drops the TLS connection on
+- Not acquired (9 files): CanESM6-0-MR `1pctCO2` `rlut`/`rsdt`/`rsut` (3 files, the second file of each; the Canadian node drops the TLS connection on
   every attempt), and EC-Earth3-ESM-1-1 `esm-scen7-h`/`-vl` r4 radiation (6 files; the BSC node returns HTTP 404 for files its
   index lists). The same r4 `co2mass` file is also missing.
 - TLS: `--insecure-host <host>` turns off certificate checking for one host only (provided for the
@@ -501,6 +501,11 @@ as `weight_kind = cell_polygons` in `derived/attrs`. This is a provisional metho
 regular-grid (`lat`/`lon`) or `areacella` versions of these fields, switch to them and re-reduce. At this snapshot the
 radiation fields of these models are acquired but no ECS/TCR is computed, because AWI has no `tas` and neither model
 has a `piControl` or `abrupt-4xCO2` in the index.
+
+IPSL-CM7A also publishes a regular lon-lat copy of each field (grid `g245`, alongside the native unstructured `g243`).
+Where a dataset exists on both, `cmiplib.dskey` uses the `g245` copy (weights from `lat_bnds`). For the historical `tas`,
+`rsdt`, `rsut` and `rlut` the two reductions agree to better than 3e-7 in native units (every monthly value, historical and 1pctCO2), which validates the polygon-area method
+on a real grid. AWI-ESM3-4-2-veg-HR only has the unstructured grid (`g122`).
 
 ## 4. Citation / data availability (CMIP7 requirements)
 No CMIP7 DOIs had been minted as of the guidance page (2026-09-23). Datasets are cited by DRS id and
