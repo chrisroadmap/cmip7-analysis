@@ -116,6 +116,13 @@ def main(logdir):
         big = mm[mm.delta.abs() > TOL[col]]
         for r in big.itertuples():
             reasons.append(f"{f}: {' '.join(str(getattr(r, c)) for c in k)} {col} changed by {r.delta:+.2f}.")
+        # Structural columns (member counts, record length) change without moving the metric
+        for sc_col in ("n_members", "last_year", "abrupt_years", "onepct_years"):
+            if sc_col in a.columns and sc_col in b.columns:
+                ch = mm[mm[sc_col].ne(mm[f"{sc_col}_old"]) & mm[f"{sc_col}_old"].notna()]
+                for r in ch.itertuples():
+                    reasons.append(f"{f}: {' '.join(str(getattr(r, c)) for c in k)} {sc_col} changed "
+                                   f"{getattr(r, sc_col + '_old')} -> {getattr(r, sc_col)}.")
         added = a.merge(b[k], on=k, how="left", indicator=True)
         diffs[f] = {"rows_added": [" ".join(map(str, t)) for t in added.loc[added._merge == "left_only", k].itertuples(index=False)],
                     "rows_changed": mm.loc[mm.delta.abs() > 1e-9, k + [col, "delta"]].round(4).to_dict("records")}

@@ -1,7 +1,7 @@
 # CMIP7 analysis: warming and climate sensitivity (methods)
 
-Status: snapshot of ESGF holdings taken **2026-12-21** (10,222 of 10,232 manifest files acquired; the other 10
-are the IPSL-CM7A g243 files, §1.1). The manifest lists 2,547 datasets, about 400 GB, from 16 models. CMIP7 publication
+Status: snapshot of ESGF holdings taken **2026-12-21** (all 10,232 manifest files acquired). The manifest lists
+2,547 datasets, about 400 GB, from 16 models. CMIP7 publication
 is ongoing daily; every number here is specific to that snapshot and will change.
 
 ## 1. Data
@@ -10,9 +10,8 @@ is ongoing daily; every number here is specific to that snapshot and will change
 - Discovery: ESGF CMIP7 STAC indexes (`discovery.east.esgf.io`, `discovery.west.esgf.io`) via
   `intake-esgf` 2026.9.28, per the [CMIP7 user guidance](https://wcrp-cmip.github.io/cmip7-guidance/docs/CMIP7/Guidance_for_users/#1-accessing-cmip7-data).
   Script: `scripts/build_manifest.py` → `inventory/manifest_2026-12-21.csv` (file-level: URLs,
-  sizes, sha256 checksums, versions; latest version per dataset only). When this manifest was built,
-  `discovery.west.esgf.io` returned no response and only `discovery.east.esgf.io` answered. No dataset in
-  the previous manifest is missing from this one.
+  sizes, sha256 checksums, versions; latest version per dataset only). Both indexes responded when this
+  manifest was built, and no dataset in the previous manifest is missing from this one.
 - Branded variables: `tas_tavg-h2m-hxy-u` (monthly, region `glb`); `rsdt`, `rsut`, `rlut`
   `_tavg-u-hxy-u` (monthly) for piControl and abrupt-4xCO2 (ECS) and for historical, esm-hist,
   esm-piControl and the scen7/esm-scen7 files that start by 2024 (energy imbalance, §2.10). Sub-monthly output is not used:
@@ -27,18 +26,22 @@ is ongoing daily; every number here is specific to that snapshot and will change
   `scen7-vl` = "Very Low … limiting warming to 1.5C by the end of the century".
 - Acquisition: `scripts/acquire_global_means.py`. Each file is downloaded over HTTPS (dropped
   connections resume with an HTTP Range request where the node supports it), sha256-verified
-  against the index checksum (of the 10,222 files acquired, all but the 13 in the stale-index note below pass), reduced to an area-weighted global mean per month, and deleted. No raw
+  against the index checksum (10,219 of 10,232 files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
   field is retained (peak raw footprint ≈ workers × one file). Outputs: `derived/monthly/<dataset>/`,
   global attributes in `derived/attrs/`, per-file log in `derived/acquire_log.csv`.
 - TLS: `--insecure-host <host>` turns off certificate checking for one host only (provided for the
   CAS node `esg-earthlab.iap.ac.cn`, whose certificate expired on 2026-11-22). Files fetched that way
   must match the index sha256 exactly (the stale-index exception does not apply to them). No file in
   this snapshot was fetched that way: every FGOALS-g3-5 attribute file records `checksum_status: sha256-ok`.
-- Area weights: exact spherical band areas from `lat_bnds`, |sin φ₂ − sin φ₁|. Every file acquired (16
-  models) is on a rectilinear lon-lat grid with bounds. IPSL-CM7A publishes each of its historical and
-  1pctCO2 variables on two grids: g245 (135 × 270 lon-lat with bounds, acquired) and g243, whose files have
-  no `lat` coordinate. The reduction fails on the 10 g243 files (`KeyError: 'lat'`), so they are not
-  acquired. Check vs cos(lat) on the first time step of every file:
+- Area weights: exact spherical band areas from `lat_bnds`, |sin φ₂ − sin φ₁|, for rectilinear lon-lat
+  grids with bounds (every model). IPSL-CM7A also publishes each historical and 1pctCO2 variable on its
+  native icosahedral grid, g243 (36,002 cells, dims `time, cell`, with cell-vertex coordinates). For such
+  files the weights are cell areas on the sphere, from triangles (centre, vertex k, vertex k+1) with the
+  Van Oosterom & Strackee (1983) solid-angle formula; the run is refused unless the areas sum to 4π to
+  within 10⁻⁶ (relative); for g243 they do to machine precision. When a run is published on both kinds of
+  grid, the lon-lat one is used (`cmiplib.dskey`), as for every other model, and `outputs/grid_check.csv`
+  compares the two: IPSL-CM7A g245 (135 × 270) and g243 monthly global means agree to ≤ 2.5 × 10⁻⁷ K for
+  `tas` and ≤ 2.1 × 10⁻⁷ W m⁻² for the radiation terms. Check vs cos(lat) on the first time step of every lon-lat file:
   |difference| ≤ 0.011 (native units; K or W m⁻²) for every model except FGOALS-g3-5 (up to 1.23 K for
   `tas` and 3.43 W m⁻² for `rsdt`). Its
   GAMIL grid has unevenly spaced latitudes (2.0° in the tropics to 5.2° near the poles), so
@@ -65,7 +68,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
 | FGOALS-f3-L | CAS | – | – | 3/–/3 | – | – | – |
 | GFDL-ESM4p5 | NOAA-GFDL | 1 | – | – | – | piCtl only | – |
 | ICON-XPP-1-1 | DWD | 1 | – | 5/5/5 | – | 4xCO2 only (r1) | ✓ |
-| IPSL-CM7A | IPSL | 1 (g245) | – | – | – | – | ✓ (g245) |
+| IPSL-CM7A | IPSL | 1 | – | – | – | – | ✓ |
 | MRI-ESM3-4 | MRI | 1 | – | – | – | – | – |
 
 - Data-quality notes:
@@ -100,11 +103,11 @@ is ongoing daily; every number here is specific to that snapshot and will change
     GSAT figures and tables (2012–2021 warming 1.23 °C vs 1850–1900, 1980–2021 trend 0.26 °C/decade) but,
     with one member and no control, not tested against observations, and it is not in the EEI analysis.
   - **IPSL-CM7A** (IPSL) has `historical` r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`, 1850–2021) and
-    `1pctCO2` r1i1p1f1 (`tas`, 1850–1999), each on grids g243 and g245. The g245 files are acquired and
-    checksum-verified; the g243 files cannot be read (area weights, above). The historical run declares
-    parent `piControl r1i1p1f1`, which is not published. The model is not yet in the GSAT or EEI analysis:
-    the failed g243 downloads leave empty directories in `derived/monthly/` beside the g245 ones, so
-    `cmiplib.dskey` finds two matches for each variable and the model is dropped.
+    `1pctCO2` r1i1p1f1 (`tas`, 1850–1999), each on grids g245 (lon-lat, used) and g243 (native
+    icosahedral, cross-check; area weights, above), all acquired and checksum-verified. The historical
+    run declares parent `piControl r1i1p1f1`, which is not published. It is shown in the GSAT figures and
+    tables (2012–2021 warming 1.59 °C vs 1850–1900, 1980–2021 trend 0.33 °C/decade) but, with one member
+    and no control, not tested against observations, and it is not in the EEI analysis.
   - **FGOALS-g3-5 control and branch times.** `piControl` r1i1p1f1 covers model years 1400–2399
     (`tas` and radiation). Historical r7–r12 branch from it at years 1850–2200. Historical r1–r6 declare
     a branch at year 6 (offset 25 days), outside the published control, so their drift and
@@ -331,7 +334,7 @@ was computed.
   control σ is the larger in 39. The previous rule (member spread whenever ≥ 5 members) is kept as a
   sensitivity (`<metric>_z_n5rule`) and does not change any headline count.
   "Warmer than observed" = z > 1.645 (one-sided 5 %). Models with fewer than 5 members and no control
-  run (EC-Earth3-ESM-1-1, CNRM-ESM2-1e, ICON-XPP-1-1, KACE-2-0-G, MRI-ESM3-4) are not tested. FGOALS-g3-5 (n = 12) is tested
+  run (EC-Earth3-ESM-1-1, CNRM-ESM2-1e, ICON-XPP-1-1, IPSL-CM7A, KACE-2-0-G, MRI-ESM3-4) are not tested. FGOALS-g3-5 (n = 12) is tested
   with its member spread (σ_iv = 0.077 °C, larger than the control's 0.071 °C; z = 3.13 for 2012–2021).
   For UKESM1-3-LL `historical` (n = 6) the member spread (0.152 °C) is also the larger (z = 0.88 for
   2012–2021; the control's 0.127 °C would give 1.00). The rule matters most for UKCM2-0-LL 2015–2024
@@ -357,7 +360,7 @@ was computed.
   (branches 2100–2280) and +0.10 °C across all 21; UKCM2a-0-HH 1.48 / 1.63 / 1.63, a genuine cooling drift
   in a 250-yr control (−0.011 °C/decade), so correction *raises* its warming; CAS-ESM2-1-CSM
   1.13 / 0.99 / 0.94; FGOALS-g3-5 1.47 / 1.48 / 1.49. Control runs are not published for EC-Earth3-ESM-1-1, CNRM-ESM2-1e,
-  ICON-XPP-1-1, KACE-2-0-G and MRI-ESM3-4.
+  ICON-XPP-1-1, IPSL-CM7A, KACE-2-0-G and MRI-ESM3-4.
 
 ### 2.7 Projections
 Per model ensemble mean (and member range) of ΔGSAT vs 1850–1900 for each scenario; 2041–2060 and

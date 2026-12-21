@@ -205,7 +205,11 @@ def main():
     n_late_larger = int((lp.ECS_21_150 > lp.ECS).sum())
     inst = man.drop_duplicates("source_id").institution_id
     n_ukcaau = int(inst.isin(["CCCma", "UKNCSP", "MOHC", "NERC", "ACCESS-Consortium", "CSIRO"]).sum())
-    sp_rng = sp.groupby(["model", "track"]).dT_2015_2024.agg(lambda x: x.max() - x.min()).max()
+    _rng = sp.groupby(["model", "track"]).agg(r=("dT_2015_2024", lambda x: x.max() - x.min()), n=("n_common", "min"))
+    sp_rng = _rng.r.max()
+    _top = _rng.r.idxmax()
+    sp_who = (f" ({_top[0]}, a single member; at most {_rng[_rng.n >= 2].r.max():.3f} °C for models with two or more)"
+              if _rng.loc[_top, "n"] == 1 else f" ({_top[0]}, {_rng.loc[_top, 'n']} members)")
 
     # ---------------------------------------------------------------- tables
     sens_rows = []
@@ -482,7 +486,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     members' metrics. Concentration-driven (<code>historical</code>) and emissions-driven (<code>esm-hist</code>) runs are
     kept separate. Runs end in 2021; 2022–2024 come from each member's own scenario continuation, joined by the parent
     metadata in the scenario files. The choice of scenario changes ensemble-mean 2015–2024 warming by at most
-    {sp_rng:.3f} °C.</p>
+    {sp_rng:.3f} °C{sp_who}.</p>
     <p><b>z</b> compares the model ensemble mean with the observations, given observational uncertainty (spread of the
     10,000-member GSAT ensemble) and internal variability (member spread with ≥ 5 members, otherwise the control run).
     A model counts as warmer than observed if z &gt; 1.645 (one-sided 5%) in every published track. Models consistent with

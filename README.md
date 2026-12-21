@@ -60,8 +60,7 @@ Hausfather et al. 2022 supporting data, one member each). They are not part of t
 
 ## Inputs and licences
 
-- CMIP7 model output: ESGF, 2,547 datasets in the manifest. All 2,542 that could be read are CC-BY-4.0;
-  the other 5 are IPSL-CM7A datasets on grid g243, which the reduction cannot read (METHODS §1.1). Cite per the
+- CMIP7 model output: ESGF, all 2,547 datasets CC-BY-4.0. Cite per the
   [CMIP7 terms of use](https://wcrp-cmip.github.io/cmip7-guidance/docs/CMIP7/Guidance_for_users/#2-terms-of-use-and-citations-requirements);
   dataset IDs, versions and tracking IDs are in `outputs/cmip7_dataset_table.csv`.
 - CMIP6 output: Pangeo `gs://cmip6`. The seven models used (ACCESS-ESM1-5, CanESM5, CNRM-ESM2-1,

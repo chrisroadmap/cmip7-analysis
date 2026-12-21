@@ -144,6 +144,47 @@ def area_weights(ds):
     return w, kind
 
 
+def polygon_areas(ds):
+    """Cell areas on the unit sphere for an unstructured grid (time, cell), from the
+    cell-vertex coordinates: each cell is split into triangles (centre, v_k, v_k+1)
+    and the triangle areas are summed (Van Oosterom & Strackee 1983 solid angle).
+    Repeated vertices (pentagons padded to six) give zero-area triangles."""
+    def xyz(lat, lon):
+        la, lo = np.deg2rad(lat), np.deg2rad(lon)
+        return np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], axis=-1)
+    lat = ds.variables["latitude"]
+    vlat = np.asarray(ds.variables[lat.bounds][:], dtype=float)
+    vlon = np.asarray(ds.variables[ds.variables["longitude"].bounds][:], dtype=float)
+    c = xyz(np.asarray(lat[:], dtype=float), np.asarray(ds.variables["longitude"][:], dtype=float))
+    v = xyz(vlat, vlon)                       # (cell, vertices, 3)
+    a, b = v, np.roll(v, -1, axis=1)
+    cc = c[:, None, :]
+    num = np.abs(np.einsum("ijk,ijk->ij", cc, np.cross(a, b)))
+    den = 1 + np.einsum("ijk,ijk->ij", cc, a) + np.einsum("ijk,ijk->ij", a, b) + np.einsum("ijk,ijk->ij", b, cc)
+    area = (2 * np.arctan2(num, den)).sum(axis=1)
+    rel = area.sum() / (4 * np.pi) - 1
+    if abs(rel) > 1e-6:
+        raise ValueError(f"cell areas sum to 4*pi*(1{rel:+.2e}): grid does not tile the sphere")
+    return area, rel
+
+
+def reduce_unstructured(ds, var, attrs):
+    """Global mean on an unstructured grid (dims time, cell) with polygon-area weights."""
+    v = ds.variables[var]
+    assert v.ndim == 2 and v.dimensions[0] == "time", v.dimensions
+    area, rel = polygon_areas(ds)
+    out = np.empty(v.shape[0])
+    for i in range(0, v.shape[0], 120):
+        x = np.ma.masked_invalid(np.ma.asarray(v[i:i + 120], dtype=float))
+        nmask = int(np.ma.getmaskarray(x).sum())
+        if nmask:
+            raise ValueError(f"{nmask} masked/NaN points in a global field")
+        out[i:i + 120] = (x * area[None, :]).sum(axis=1) / area.sum()
+    attrs.update(weight_kind="polygon_area", ncell=str(v.shape[1]),
+                 area_sum_minus_4pi_rel=str(rel), units=getattr(v, "units", ""))
+    return out
+
+
 def reduce_file(path, var):
     with netCDF4.Dataset(path) as ds:
         attrs = {k: str(ds.getncattr(k)) for k in ATTR_KEYS if k in ds.ncattrs()}
@@ -151,6 +192,11 @@ def reduce_file(path, var):
         units, cal = t.units, getattr(t, "calendar", "standard")
         tv = np.asarray(t[:], dtype=float)
         dates = cftime.num2date(tv, units, cal)
+        if "lat" not in ds.variables and "cell" in ds.variables[var].dimensions:
+            out = reduce_unstructured(ds, var, attrs)
+            attrs.update(time_units=units, calendar=cal)
+            return pd.DataFrame({"time": tv, "year": [d.year for d in dates],
+                                 "month": [d.month for d in dates], var: out}), attrs
         wlat, kind = area_weights(ds)
         v = ds.variables[var]
         dims = v.dimensions
@@ -184,7 +230,6 @@ def process(row):
     ocsv = odir / (fn[:-3] + ".csv")
     if ocsv.exists():
         return dskey, fn, "skip", ""
-    odir.mkdir(parents=True, exist_ok=True)
     RAW.mkdir(exist_ok=True)
     tmp = RAW / f"{dskey}__{fn}"
     t0 = time.time()
@@ -199,6 +244,7 @@ def process(row):
         except StaleIndex as e:
             url, chk = str(e), "index-stale: size==server Content-Length, sha256!=index"
         df, attrs = reduce_file(tmp, var)
+        odir.mkdir(parents=True, exist_ok=True)   # only once reduced, so a failure leaves no empty dataset dir
         df.to_csv(ocsv.with_suffix(".part"), index=False)
         ocsv.with_suffix(".part").rename(ocsv)
         af = ATTR / f"{dskey}.json"

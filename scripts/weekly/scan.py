@@ -11,7 +11,7 @@ and piControl), so partly published models are visible before they become usable
 Writes <logdir>/scan.json. Exit code 0 = nothing new, 10 = new or changed files.
 Usage: python -I scripts/weekly/scan.py <logdir>
 """
-import io, json, pathlib, subprocess, sys
+import io, json, pathlib, subprocess, sys, warnings
 import pandas as pd
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -74,10 +74,17 @@ def main(logdir):
 
     summary = (ds_new.loc[added].groupby(["source_id", "experiment_id"]).size()
                .rename("datasets").reset_index().to_dict("records"))
-    try:
-        deck = deck_coverage()
-    except Exception as e:  # the coverage listing is informational; never block the scan on it
-        deck = {"error": repr(e)}
+    # The coverage listing is informational; never block the scan on it. Its ESGF warnings
+    # (e.g. an index not responding) are kept apart from the manifest's, which live in manifest.txt.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        try:
+            deck = deck_coverage()
+        except Exception as e:  # noqa: BLE001
+            deck = {"error": repr(e)}
+    deck_warnings = sorted({str(w.message) for w in caught})
+    for w in deck_warnings:
+        print(f"DECK coverage listing only (not the manifest): {w}")
     res = {
         "baseline_manifest": base_rel, "new_manifest": str(new_path.relative_to(ROOT)),
         "baseline_files": len(base), "new_files": len(new),
@@ -89,7 +96,7 @@ def main(logdir):
         "files_added": len(files_added), "files_added_GB": round(
             new.set_index(["dskey", "filename"]).loc[files_added, "size"].sum() / 1e9, 2) if files_added else 0.0,
         "files_removed": [list(k) for k in files_removed], "checksum_changed": checksum_changed,
-        "deck_coverage": deck,
+        "deck_coverage": deck, "deck_coverage_warnings": deck_warnings,
     }
     res["changed"] = bool(len(added) or len(removed) or reversioned or files_added or files_removed or checksum_changed)
     (logdir / "scan.json").write_text(json.dumps(res, indent=1, default=str))

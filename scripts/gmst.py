@@ -29,6 +29,7 @@ Outputs
                                           scenario, over members continued in all of them
   outputs/splice_check.csv                parent lookup result for every scenario run
   outputs/drift_check.csv                 parent-control drift over each historical run
+  outputs/grid_check.csv                  runs published on two grids: grid used and max monthly difference
 """
 import numpy as np
 import pandas as pd
@@ -347,6 +348,7 @@ def main():
     ck.to_csv(OUT / "splice_check.csv", index=False)
     dr = pd.DataFrame(drift_all)
     dr.to_csv(OUT / "drift_check.csv", index=False)
+    L.grid_check().round(9).to_csv(OUT / "grid_check.csv", index=False)
     with pd.option_context("display.width", 250, "display.max_columns", 40, "display.max_rows", 200):
         h = pd.DataFrame(hist_rows)
         print(h[["model", "track", "n_members", "splice", "dT_2012_2021", "dT_2012_2021_z", "dT_2015_2024",

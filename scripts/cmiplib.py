@@ -57,12 +57,49 @@ def annual(mon, var, calendar, label=""):
 
 
 # ---------------------------------------------------------------- CMIP7 I/O
-def dskey(source, exp, member, var):
+def grid_dirs(source, exp, member, var):
+    """Acquired dataset dirs (one per grid) for a run and variable; dirs with no reduced file are ignored."""
     hits = sorted(MONTHLY.glob(f"MIP-DRS7.CMIP7.*.*.{source}.{exp}.{member}.glb.mon.{var}.*"))
-    hits = [h for h in hits if h.name.split(".")[10] in ("tavg-h2m-hxy-u", "tavg-u-hxy-u")]
+    return [h for h in hits if h.name.split(".")[10] in ("tavg-h2m-hxy-u", "tavg-u-hxy-u")
+            and any(h.glob("*.csv"))]
+
+
+def _unstructured(k):
+    f = ATTRS / f"{k}.json"
+    return f.exists() and json.loads(f.read_text()).get("weight_kind") == "polygon_area"
+
+
+def dskey(source, exp, member, var):
+    """The dataset used for a run and variable. A model that publishes the same run on
+    a native unstructured grid and a regridded lon-lat grid is read from the lon-lat
+    grid, like every other model; grid_check() compares the two."""
+    hits = grid_dirs(source, exp, member, var)
+    if len(hits) > 1:
+        hits = [h for h in hits if not _unstructured(h.name)]
     if len(hits) != 1:
         raise FileNotFoundError(f"{source} {exp} {member} {var}: {len(hits)} matches")
     return hits[0].name
+
+
+def grid_check():
+    """Max |difference| in monthly global means between grids of the same run and variable."""
+    seen, rows = set(), []
+    for h in MONTHLY.glob("MIP-DRS7.CMIP7.*"):
+        p = h.name.split(".")
+        key = (p[4], p[5], p[6], p[9])
+        if key in seen:
+            continue
+        seen.add(key)
+        dirs = grid_dirs(*key)
+        if len(dirs) < 2:
+            continue
+        ser = {d.name.split(".")[11]: pd.concat([pd.read_csv(f) for f in sorted(d.glob("*.csv"))])
+               .set_index(["year", "month"])[key[3]] for d in dirs}
+        df = pd.DataFrame(ser).dropna()
+        g = list(ser)
+        rows.append(dict(model=key[0], experiment=key[1], member=key[2], variable=key[3], used=dskey(*key).split(".")[11],
+                         grids="/".join(g), n_months=len(df), max_abs_diff=float((df[g[0]] - df[g[1]]).abs().max())))
+    return pd.DataFrame(rows, columns=["model", "experiment", "member", "variable", "used", "grids", "n_months", "max_abs_diff"])
 
 
 def load_cmip7(source, exp, member, var):

@@ -9,7 +9,10 @@ run for review. A shell script has already:
 
 Read `{LOG}/scan.json` (what changed on ESGF), `{LOG}/check.json` (mechanical checks, metric diffs,
 holdings changes, totals), `{LOG}/run.log`, and `{LOG}/outputs.diff` and `{LOG}/diffstat.txt`,
-which show what changed relative to the last published state. Shell access is limited to plain
+which show what changed relative to the last published state. The manifest is complete whenever
+the run reaches you: refresh.sh fails the run if an ESGF index did not answer the manifest query
+(`{LOG}/manifest.txt`). ESGF warnings marked "DECK coverage listing only" concern the informational
+DECK listing in scan.json, not the manifest. Shell access is limited to plain
 `git diff`, `git show`, `git log` and `git status` commands, with no pipes or `cd`.
 
 ## Your tasks
