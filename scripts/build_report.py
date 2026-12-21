@@ -22,6 +22,11 @@ AR6_ECS_LIK, AR6_ECS_VL, AR6_TCR_LIK, AR6_TCR_VL = (2.5, 4.0), (2.0, 5.0), (1.4,
 TRACK = {"historical": "Concentration-driven", "esm-hist": "Emissions-driven"}
 
 
+def f1(x):
+    """One decimal with an explicit sign (true minus)."""
+    return f"{x:+.1f}".replace("-", "−")
+
+
 def f2(x, d=2):
     return "–" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:.{d}f}"
 
@@ -205,6 +210,11 @@ def main():
     ext_used = sc[sc.scenario.str.endswith("-ext") & sc.used]
     beyond_txt = "; ".join(f"{m} ({', '.join(sorted(d))}, to {min(d.values())}" + (f"–{max(d.values())}" if min(d.values()) != max(d.values()) else "") + ")"
                            for m, d in sorted(beyond.items()))
+    cd = pd.read_csv(OUT / "co2_esm_vs_prescribed.csv")
+    cd100 = cd[cd.year == 2100]
+    cd21 = cd[cd.year == 2021]
+    cx = pd.read_csv(OUT / "cmip7_co2" / "cmip_data" / "co2_export_index.csv")
+    co2_surface = sorted(set(cx[cx.source == "surface"].model) & set(cd.model))
     proj = pm.copy()
     p_h = proj[proj.scenario.str.endswith("scen7-h")]
     p_vl = proj[proj.scenario.str.endswith("scen7-vl")]
@@ -521,6 +531,21 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   {('<p>Some runs continue past 2100: ' + esc(beyond_txt) + '. ' + (f"{ext_used.model.nunique()} models ({esc(', '.join(sorted(ext_used.model.unique())))}) publish post-2100 <code>-ext</code> experiments, appended to the member they branch from after checking the declared parent and a 1 January 2101 branch date. " if len(ext_used) else '') + 'These continuations are shown in the figure but are not part of any metric or table here; the energy-imbalance, anomaly and CO2 exports include them where the required control or data exist.</p>') if beyond else ''}</div>
   {figure("fig03_projections", "One panel per model: ensemble-mean tas by scenario (colour), concentration-driven solid and emissions-driven dashed; shading is the member range. The dotted line marks 2100; runs continuing past it are post-2100 extensions.")}
   {proj_tab}
+</section>
+
+<section>
+  <h2>CO<sub>2</sub> in the emissions-driven runs</h2>
+  <div class="prose"><p>The concentration-driven runs (<code>historical</code>, <code>scen7-*</code>) are given the CMIP7 prescribed
+  concentrations (input4MIPs <code>CR-CMIP</code> and <code>CR-&lt;scenario&gt;</code>, with <code>-ext</code> beyond 2100). The
+  emissions-driven runs (<code>esm-hist</code>, <code>esm-scen7-*</code>) compute their own CO<sub>2</sub> from emissions, so the
+  gap between the two is a measure of how each model's carbon cycle differs from the concentration pathway. Atmospheric CO<sub>2</sub>
+  is available for {cd.model.nunique()} models ({esc(', '.join(sorted(cd.model.unique())))}). In 2021 their ensemble means are
+  {f1(cd21.difference_ppm.min())} to {f1(cd21.difference_ppm.max())} ppm from the prescribed {cd21.prescribed_ppm.iloc[0]:.1f} ppm; in 2100 the difference ranges from {f1(cd100.difference_ppm.min())} to {f1(cd100.difference_ppm.max())} ppm
+  across models and scenarios. Where available the figure continues to 2200 with the <code>-ext</code> runs.
+ Model CO<sub>2</sub> is the global-mean atmospheric mass (<code>co2mass</code>) converted to ppm where published, otherwise the
+  area-weighted near-surface field (<code>co2</code>){(', the latter for ' + esc(', '.join(co2_surface))) if co2_surface else ''}, so the
+  models are not necessarily on exactly the same basis. Values are in <code>outputs/co2_esm_vs_prescribed.csv</code>.</p></div>
+  {figure("fig09_co2_esm", "One panel per model, colour = scenario: annual global-mean CO2 of the emissions-driven runs (esm-hist + esm-scen7; members thin, model mean solid) against the CMIP7 prescribed concentration (dotted).")}
 </section>
 
 <section>
