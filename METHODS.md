@@ -20,6 +20,15 @@ is ongoing daily; every number here is specific to that snapshot and will change
   and the ScenarioMIP `scen7-*` / `esm-scen7-*` scenarios h, m and vl. The `hl` scenario is acquired but
   not analysed: EC-Earth3-ESM-1-1 `esm-scen7-hl` r1 (`tas`, 2022–2100), ACCESS-ESM1-6 `esm-scen7-hl`
   (10 members, `tas`, 2022–2100) and ICON-XPP-1-1 `scen7-hl` (5 members, `tas`).
+  The post-2100 extensions `<scenario>-ext` (2101 onward) are in the manifests. Only ICON-XPP-1-1
+  (`scen7-h/hl/m/vl-ext`, 2101–2150) and EC-Earth3-ESM-1-1 (`esm-scen7-h/vl-ext` r1, 2101–2200) publish them so far.
+  Each is appended to the scenario member it declares as parent, only if `parent_experiment_id`,
+  `parent_variant_label` and a `branch_time_in_parent` of 1 January 2101 all match (`cmiplib.ext_branches_here`;
+  rejected joins appear in `outputs/splice_check.csv`). All 2081–2100 and earlier metrics are unchanged.
+  Not extended: ICON and EC-Earth have no published piControl / esm-piControl, so the energy-imbalance and
+  anomaly outputs do not exist for them (the code appends `-ext` there when a control appears; ACCESS-ESM1-6 and
+  others already publish their scenarios past 2100 inside the main experiment). The EC-Earth
+  `esm-scen7-h/vl-ext` near-surface `co2` files fail to reduce, so the CO2 export uses `co2mass` (2101–2200).
   Experiment definitions (WCRP-universe CV, saved in `reference/cmip7_cv/`): `historical` and
   `esm-hist` run 1850–2021; `scen7-*` run 2022–2100. `scen7-h` = "High emission scenario … expected
   to result in forcings below SSP5-8.5"; `scen7-m` = "Medium … extending current policies";

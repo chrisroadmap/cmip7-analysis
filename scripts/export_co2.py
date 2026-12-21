@@ -6,7 +6,8 @@
 
 Inputs: derived/co2/ from scripts/acquire_co2.py. Annual means are month-length weighted, complete
 years only (cmiplib.annual). Values are absolute (not anomalies). Historical and scenario runs
-are separate files, as in CMIP6 (esm-hist to 2021, esm-scen7-* from 2022).
+are separate files, as in CMIP6 (esm-hist to 2021, esm-scen7-* from 2022). Post-2100 <scenario>-ext runs
+are appended to their parent scenario's file (checked against the declared parent and branch date).
 
 Two sources, chosen per run by --source (default auto = mass where available):
   mass     co2mass (total atmospheric CO2 mass, kg) / (7.802e12 kg per ppm): the global-mean mole
@@ -72,6 +73,20 @@ def co2_series(src, source="auto"):
     return annual_ppm(src[use], "co2mass" if use == "mass" else "co2").rename("co2"), use
 
 
+def co2_series_ext(runs, model, exp, mem, source="auto"):
+    """co2_series of a scenario run, continued by its <exp>-ext run where one is fully acquired and
+    branches from this member on 1 January after the scenario's last year."""
+    x, use = co2_series(runs[(model, exp, mem)], source)
+    ek = (model, exp + "-ext", mem)
+    if x is not None and ek in runs:
+        e, _ = co2_series(runs[ek], source)
+        src = runs[ek].get("mass" if use == "mass" else "surface")
+        if e is not None and src and L.ext_branches_here(
+                json.loads((D / "attrs" / f"{src}.json").read_text()), exp, mem, int(x.index.max()), int(e.index.min())):
+            x = pd.concat([x, e]).rename("co2")
+    return x, use
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(L.ROOT / "outputs" / "cmip7_co2" / "cmip_data"))
@@ -82,7 +97,9 @@ def main():
     runs = co2_runs(a.model)
     rows = []
     for (model, exp, mem), src in sorted(runs.items()):
-        x, use = co2_series(src, a.source)
+        if exp.endswith("-ext"):
+            continue   # folded into its parent scenario file by co2_series_ext
+        x, use = co2_series_ext(runs, model, exp, mem, a.source)
         if x is None or not len(x):
             continue
         path = out / model / exp / f"{model}_{exp}_{mem}_co2.csv"
