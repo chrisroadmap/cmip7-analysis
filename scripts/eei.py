@@ -124,6 +124,17 @@ def net(model, exp, mem):
     return (sd - su - lu).dropna(), a
 
 
+def net_ext(model, exp, mem):
+    """net() of a scenario run, continued by its <exp>-ext run (radiation fully acquired, branching
+    from this member on 1 January after the scenario's last year) where one exists."""
+    n, a = net(model, exp, mem)
+    if has_rad(model, exp + "-ext", mem):
+        e, ea = net(model, exp + "-ext", mem)
+        if L.ext_branches_here(ea, exp, mem, int(n.index.max()), int(e.index.min())):
+            n = pd.concat([n, e])
+    return n, a
+
+
 def _complete():
     """Datasets whose every manifest file has been reduced (partially acquired ones are skipped)."""
     m = pd.read_csv(L.ROOT / "inventory" / "manifest_latest.csv")
@@ -212,7 +223,7 @@ def build(model, joins):
             for s in SCEN[hexp]:
                 smem = joins.get((model, mem, s))
                 if smem and has_rad(model, s, smem):
-                    x, _ = net(model, s, smem)
+                    x, _ = net_ext(model, s, smem)
                     f = pd.concat([h21, x.loc[HIST_END + 1:]])
                     cyf = by + (f.index.to_numpy(float) - f.index.min())
                     scols[s][mem] = f - np.polyval(c["lin"], cyf)

@@ -17,6 +17,8 @@ EXPS = ["historical", "esm-hist", "piControl", "esm-piControl", "abrupt-4xCO2", 
         "scen7-h", "scen7-hl", "scen7-m", "scen7-ml", "scen7-l", "scen7-vl", "scen7-ln",
         "esm-scen7-h", "esm-scen7-hl", "esm-scen7-m", "esm-scen7-ml", "esm-scen7-l",
         "esm-scen7-vl", "esm-scen7-ln"]
+# Post-2100 extensions of each scenario (<scenario>-ext)
+EXPS += [e + "-ext" for e in EXPS if "scen7" in e]
 
 KEYF = ["drs_specs", "project", "activity_id", "institution_id", "source_id", "experiment_id",
         "variant_label", "region", "frequency", "variable_id", "branding", "grid_label"]

@@ -6,7 +6,7 @@ fig01_historical_small_multiples  per-model GSAT vs the GSAT ensemble, 1850–20
 fig02_historical_metrics          2012–2021 warming and 1980–2021 trend per model × track
 fig02b_historical_metrics_cmip6   the same metrics for CMIP6 (Hausfather et al. 2022 data, one member per
                                   model); descriptive only, no consistency test
-fig03_projections                 per-model ensemble-mean GSAT by scenario, 1950–2100
+fig03_projections                 per-model ensemble-mean GSAT by scenario, 1950–2100 (to 2150/2200 where -ext runs exist)
 """
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -186,6 +186,9 @@ def fig03(obs, pm):
     nr = -(-len(mods) // 3)
     fig, axs = plt.subplots(nr, 3, figsize=(S.WIDTH, (22 + 40 * nr) * S.MM), sharex=True, sharey=True,
                             squeeze=False)
+    ends = [load(m, f"{t}-{s}").index.max() for m in mods for t, _, _ in tracks for s, _ in scen
+            if load(m, f"{t}-{s}") is not None]
+    xmax = max(2100, int(max(ends)))
     for ax in axs.flat[len(mods):]:
         ax.set_visible(False)
     for ax in axs[-2, len(mods) - 3 * (nr - 1):] if nr > 1 and len(mods) % 3 else []:
@@ -208,8 +211,10 @@ def fig03(obs, pm):
         ax.set_title(m, loc="left", fontweight="bold", pad=3)
         ax.text(0.03, 0.95, "Members\n" + "\n".join(lines), transform=ax.transAxes, va="top", fontsize=6,
                 color=S.INK2, linespacing=1.4)
-        ax.set_xlim(1950, 2100)
-        ax.set_ylim(-0.5, 5.5)
+        ax.set_xlim(1950, xmax)
+        ax.set_ylim(-0.5, 5.5 if xmax == 2100 else 7.5)
+        if xmax > 2100:
+            ax.axvline(2100, color=S.INK2, lw=0.5, ls=":")
         ax.axhline(0, color=S.INK2, lw=0.4)
     for ax in axs[:, 0]:
         ax.set_ylabel("°C vs 1850–1900")
@@ -218,6 +223,8 @@ def fig03(obs, pm):
                 Line2D([], [], color="#777", lw=1.2, ls=(0, (3, 1.5)), label="Emissions-driven (esm-scen7-*)"),
                 Patch(color="#999", alpha=0.35, label="Member range"),
                 Line2D([], [], color=S.OBS, lw=1.2, label="GSAT ensemble median")]
+    if xmax > 2100:
+        handles.append(Line2D([], [], color=S.INK2, lw=0.6, ls=":", label="2100: start of -ext runs"))
     spare = axs.flat[len(mods):]
     if len(spare):
         fig.tight_layout(rect=(0, 0, 1, 0.9))
