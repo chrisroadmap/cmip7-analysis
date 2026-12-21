@@ -19,7 +19,7 @@
  "title": "Created by xios",
  "time_units": "days since 1850-01-01 00:00:00",
  "calendar": "proleptic_gregorian",
- "weight_kind": "cell_polygons",
+ "weight_kind": "polygon_area",
  "nlat": "",
  "nlon": "",
  "ncell": "36002",

@@ -20,7 +20,7 @@
  "title": "AWI-ESM3-4-2-veg-HR output prepared for CMIP7",
  "time_units": "days since 1850-01-01",
  "calendar": "proleptic_gregorian",
- "weight_kind": "cell_polygons",
+ "weight_kind": "polygon_area",
  "nlat": "",
  "nlon": "",
  "ncell": "421120",

@@ -524,7 +524,7 @@ AWI-ESM3-4-2-veg-HR and IPSL-CM7A publish on unstructured grids (one `cell` dime
 cell areas computed from the vertex polygons: each cell is fanned into triangles from its normalised vertex mean and
 summed with the Van Oosterom-Strackee solid-angle formula (repeated padding vertices add zero). The file is rejected
 unless the cell areas sum to the sphere (4π) within 0.1% (observed: AWI 0.99998, IPSL 1.00000). The weighting is recorded
-as `weight_kind = cell_polygons` in `derived/attrs`. This is a provisional method: if the modelling centres publish
+as `weight_kind = polygon_area` in `derived/attrs`. This is a provisional method: if the modelling centres publish
 regular-grid (`lat`/`lon`) or `areacella` versions of these fields, switch to them and re-reduce. At this snapshot the
 radiation fields of these models are acquired but no ECS/TCR is computed, because AWI has no `tas` and neither model
 has a `piControl` or `abrupt-4xCO2` in the index.
