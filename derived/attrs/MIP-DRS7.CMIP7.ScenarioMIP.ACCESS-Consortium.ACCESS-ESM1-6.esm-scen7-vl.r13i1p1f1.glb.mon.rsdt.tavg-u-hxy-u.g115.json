@@ -7,12 +7,12 @@
  "parent_time_units": "days since 1970-01-01 00:00:00",
  "parent_mip_era": "CMIP7",
  "mip_era": "CMIP7",
- "creation_date": "2026-11-12T06:14:51Z",
+ "creation_date": "2026-12-16T23:46:54Z",
  "nominal_resolution": "250 km",
  "license": "CMIP7 model data produced by the ACCESS Consortium is licensed under a Creative Commons Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/). Consult https://wcrp-cmip.github.io/cmip7-guidance/docs/CMIP7/Guidance_for_users/#2-terms-of-use-and-citations-requirements for terms of use governing CMIP7 output, including citation requirements and proper acknowledgment. The data producers and data providers make no warranty, either express or implied, including, but not limited to, warranties of merchantability and fitness for a particular purpose. All liabilities arising from the supply of the information (including any liability arising in negligence) are excluded to the fullest extent permitted by law.",
  "license_id": "CC-BY-4.0",
  "institution": "The ACCESS Consortium brings together Australian institutions contributing to the Australian Community Climate and Earth System Simulator (ACCESS) and its submissions to the Coupled Model Intercomparison Project (CMIP). Participating organisations contribute to different ACCESS models and scientific activities, supported through a combination of institutional investment and Australian Government research infrastructure and research programs, together with international collaborations.",
- "tracking_id": "hdl:21.14107/e88d8cd1-6f7c-4bbb-90a6-4058fd339b2f",
+ "tracking_id": "hdl:21.14107/4989c63c-bc47-4dc0-bde2-1b1874a068ea",
  "variant_label": "r13i1p1f1",
  "forcing_index": "f1",
  "physics_index": "p1",
@@ -25,6 +25,6 @@
  "nlat": "145",
  "nlon": "192",
  "units": "W m-2",
- "url": "https://esgf.nci.org.au/thredds/fileServer/esgcet/master/MIP-DRS7/CMIP7/ScenarioMIP/ACCESS-Consortium/ACCESS-ESM1-6/esm-scen7-vl/r13i1p1f1/glb/mon/rsdt/tavg-u-hxy-u/g115/v20261112/rsdt_tavg-u-hxy-u_mon_glb_g115_ACCESS-ESM1-6_esm-scen7-vl_r13i1p1f1_202201-202912.nc",
+ "url": "https://esgf.nci.org.au/thredds/fileServer/esgcet/master/MIP-DRS7/CMIP7/ScenarioMIP/ACCESS-Consortium/ACCESS-ESM1-6/esm-scen7-vl/r13i1p1f1/glb/mon/rsdt/tavg-u-hxy-u/g115/v20261217/rsdt_tavg-u-hxy-u_mon_glb_g115_ACCESS-ESM1-6_esm-scen7-vl_r13i1p1f1_202201-202912.nc",
  "checksum_status": "sha256-ok"
 }
