@@ -1,7 +1,6 @@
 # CMIP7 analysis: warming and climate sensitivity (methods)
 
-Status: snapshot of ESGF holdings taken **2026-12-21** (all 10,232 manifest files acquired). The manifest lists
-2,547 datasets, about 400 GB, from 16 models. CMIP7 publication
+Status: snapshot of ESGF holdings taken **2026-12-21** (13,346 of 13,358 manifest files acquired; the 12 missing are listed in §1.1). CMIP7 publication
 is ongoing daily; every number here is specific to that snapshot and will change.
 
 ## 1. Data
@@ -35,9 +34,12 @@ is ongoing daily; every number here is specific to that snapshot and will change
   `scen7-vl` = "Very Low … limiting warming to 1.5C by the end of the century".
 - Acquisition: `scripts/acquire_global_means.py`. Each file is downloaded over HTTPS (dropped
   connections resume with an HTTP Range request where the node supports it), sha256-verified
-  against the index checksum (10,219 of 10,232 files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
+  against the index checksum (13,333 of 13,346 acquired files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
   field is retained (peak raw footprint ≈ workers × one file). Outputs: `derived/monthly/<dataset>/`,
   global attributes in `derived/attrs/`, per-file log in `derived/acquire_log.csv`.
+- Not acquired (12 files): CanESM6-0-MR `1pctCO2` `rlut`/`rsdt`/`rsut` (6 files; the Canadian node drops the TLS connection on
+  every attempt), and EC-Earth3-ESM-1-1 `esm-scen7-h`/`-vl` r4 radiation (6 files; the BSC node returns HTTP 404 for files its
+  index lists). The same r4 `co2mass` file is also missing.
 - TLS: `--insecure-host <host>` turns off certificate checking for one host only (provided for the
   CAS node `esg-earthlab.iap.ac.cn`, whose certificate expired on 2026-11-22). Files fetched that way
   must match the index sha256 exactly (the stale-index exception does not apply to them). No file in
@@ -514,6 +516,18 @@ no test is applied. Model mass-based and near-surface CO2 are not strictly the s
   between a CMIP7 model and its CMIP6 predecessor combine model and forcing changes.
 - esm-hist runs simulate their own CO₂; part of any esm-hist vs historical difference is CO₂, not
   climate response.
+
+### 2.12 Unstructured-grid models (`scripts/acquire_global_means.py`)
+
+AWI-ESM3-4-2-veg-HR and IPSL-CM7A publish on unstructured grids (one `cell` dimension; `latitude`, `longitude`,
+`vertices_latitude`, `vertices_longitude`; no `lat`/`lon` axes and no `areacella` in the manifest). Global means use
+cell areas computed from the vertex polygons: each cell is fanned into triangles from its normalised vertex mean and
+summed with the Van Oosterom-Strackee solid-angle formula (repeated padding vertices add zero). The file is rejected
+unless the cell areas sum to the sphere (4π) within 0.1% (observed: AWI 0.99998, IPSL 1.00000). The weighting is recorded
+as `weight_kind = cell_polygons` in `derived/attrs`. This is a provisional method: if the modelling centres publish
+regular-grid (`lat`/`lon`) or `areacella` versions of these fields, switch to them and re-reduce. At this snapshot the
+radiation fields of these models are acquired but no ECS/TCR is computed, because AWI has no `tas` and neither model
+has a `piControl` or `abrupt-4xCO2` in the index.
 
 ## 4. Citation / data availability (CMIP7 requirements)
 No CMIP7 DOIs had been minted as of the guidance page (2026-09-23). Datasets are cited by DRS id and

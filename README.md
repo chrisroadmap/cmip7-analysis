@@ -34,8 +34,8 @@ CMIP6 validation data come from the Pangeo cloud archive and need a separate ven
 | One-off | `scripts/oneoff_esmhist_scen7m.py`: every emissions-driven run to 2026 vs observations (not in the report) | `figures/oneoff_esmhist_scen7m` |
 
 Run every script from the repository root with `.venv/bin/python -I scripts/<name>.py`. Steps 4–8 need
-only the derived files committed here (about 130 MB), so every number, figure and the report regenerate
-without downloading anything. Steps 1–2 move about 400 GB over ESGF and are resumable. ESGF holdings
+only the derived files committed here (about 200 MB), so every number, figure and the report regenerate
+without downloading anything. Steps 1–2 move about 470 GB over ESGF and are resumable. ESGF holdings
 change daily, so a fresh step 1 will not reproduce the 2026-12-21 manifest; `inventory/manifest_2026-12-21.csv`
 records exactly what was used.
 
@@ -72,7 +72,7 @@ Hausfather et al. 2022 supporting data, one member each). They are not part of t
 
 ## Inputs and licences
 
-- CMIP7 model output: ESGF, all 2,547 datasets CC-BY-4.0. Cite per the
+- CMIP7 model output: ESGF, all 2,710 datasets CC-BY-4.0. Cite per the
   [CMIP7 terms of use](https://wcrp-cmip.github.io/cmip7-guidance/docs/CMIP7/Guidance_for_users/#2-terms-of-use-and-citations-requirements);
   dataset IDs, versions and tracking IDs are in `outputs/cmip7_dataset_table.csv`.
 - CMIP6 output: Pangeo `gs://cmip6`. The seven models used (ACCESS-ESM1-5, CanESM5, CNRM-ESM2-1,
