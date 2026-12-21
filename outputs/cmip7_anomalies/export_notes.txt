@@ -140,8 +140,8 @@ ICON-XPP-1-1 scen7-vl r2i1p1f1: parent join rejected or absent, skipped
 ICON-XPP-1-1 scen7-vl r3i1p1f1: parent join rejected or absent, skipped
 ICON-XPP-1-1 scen7-vl r4i1p1f1: parent join rejected or absent, skipped
 ICON-XPP-1-1 scen7-vl r5i1p1f1: parent join rejected or absent, skipped
-IPSL-CM7A historical r1i1p1f1: tas not fully acquired
-IPSL-CM7A 1pctCO2 r1i1p1f1: tas not fully acquired
+IPSL-CM7A historical r1i1p1f1: no piControl published, skipped
+IPSL-CM7A 1pctCO2 r1i1p1f1: no piControl published, skipped
 KACE-2-0-G historical r1i1p1f1: no piControl published, skipped
 KACE-2-0-G historical r2i1p1f1: no piControl published, skipped
 KACE-2-0-G historical r7i1p1f1: no piControl published, skipped
