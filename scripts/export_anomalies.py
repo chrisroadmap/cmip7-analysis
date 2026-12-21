@@ -68,6 +68,17 @@ def series(model, exp, mem):
     return out, attrs
 
 
+def series_ext(model, exp, mem, s, a, notes):
+    """Append the <exp>-ext run (same variables, fully acquired, branching from this member) to a scenario."""
+    if not complete(model, exp + "-ext", mem, "tas"):
+        return s
+    e, ea = series(model, exp + "-ext", mem)
+    if set(e) != set(s) or not L.ext_branches_here(ea, exp, mem, int(s["tas"].index.max()), int(e["tas"].index.min())):
+        notes.append(f"{model} {exp} {mem}: {exp}-ext not appended (variables differ or branch mismatch)")
+        return s
+    return {v: pd.concat([s[v], e[v]]) for v in s}
+
+
 def pick_control(model, cexp, want):
     mems = L.members_cmip7(model, cexp, "tas")
     mems = [m for m in mems if complete(model, cexp, m, "tas")]
@@ -83,7 +94,7 @@ def add_co2(df, co2_runs, model, exp, mem):
     """Append the run's annual CO2 (ppm) for esm-* experiments, aligned on year; blank where absent."""
     if not exp.startswith("esm-") or (model, exp, mem) not in co2_runs:
         return df
-    x, _ = C.co2_series(co2_runs[(model, exp, mem)])
+    x, _ = C.co2_series_ext(co2_runs, model, exp, mem)
     return df if x is None else df.join(x, how="left")
 
 
@@ -127,6 +138,7 @@ def main():
                     if r is None or not r.used:
                         notes.append(f"{model} {exp} {mem}: parent join rejected or absent, skipped")
                         continue
+                    s = series_ext(model, exp, mem, s, a, notes)
                     hexp, hmem = r.parent_experiment, r.parent_member
                     if r.rule == "relabel-same-label":
                         s = {v: x.set_axis(np.arange(HIST_END + 1, HIST_END + 1 + len(x))) for v, x in s.items()}

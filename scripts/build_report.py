@@ -196,6 +196,15 @@ def main():
     n_trend_hot = int((tt.min() > 1.645).sum())
 
     # ---- projections
+    beyond = {}   # model -> {scenario: last year} for runs that continue past 2100
+    for f in sorted((ROOT / "derived" / "gmst").glob("*scen7*.csv")):
+        mod, scn = f.name[:-4].split(".", 1)
+        last = int(pd.read_csv(f, usecols=["year"]).year.max())
+        if last > 2100:
+            beyond.setdefault(mod, {})[scn] = last
+    ext_used = sc[sc.scenario.str.endswith("-ext") & sc.used]
+    beyond_txt = "; ".join(f"{m} ({', '.join(sorted(d))}, to {min(d.values())}" + (f"–{max(d.values())}" if min(d.values()) != max(d.values()) else "") + ")"
+                           for m, d in sorted(beyond.items()))
     proj = pm.copy()
     p_h = proj[proj.scenario.str.endswith("scen7-h")]
     p_vl = proj[proj.scenario.str.endswith("scen7-vl")]
@@ -504,12 +513,13 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
 <section>
   <h2>Projections</h2>
   <div class="prose"><p>{n_proj} models have scenario runs joined to a published historical parent so far, through 2100 for the scen7-h,
-  scen7-m and scen7-vl scenarios, with scen7-hl, -ml, -l and -ln also included where published{(' (' + esc(' and '.join(sorted(set(m for m, _ in exc.index)))) + ' only through documented metadata exceptions; see Validation and data checks)') if len(exc) else ''}.
+  scen7-m and scen7-vl scenarios (all metrics below are to 2100), with scen7-hl, -ml, -l and -ln also included where published{(' (' + esc(' and '.join(sorted(set(m for m, _ in exc.index)))) + ' only through documented metadata exceptions; see Validation and data checks)') if len(exc) else ''}.
   Under scen7-h, 2081–2100 warming ranges from {f2(p_h.dT_2081_2100.min())} to {f2(p_h.dT_2081_2100.max())} °C across
   models and tracks; under scen7-vl, from {f2(p_vl.dT_2081_2100.min())} to {f2(p_vl.dT_2081_2100.max())} °C. {n_proj_warm} of
   these {n_proj} warm more than observed over 2012–2021 in at least one track, so they should not be read as a CMIP7
-  projection range.</p></div>
-  {figure("fig03_projections", "One panel per model: ensemble-mean tas by scenario (colour), concentration-driven solid and emissions-driven dashed; shading is the member range.")}
+  projection range.</p>
+  {('<p>Some runs continue past 2100: ' + esc(beyond_txt) + '. ' + (f"{ext_used.model.nunique()} models ({esc(', '.join(sorted(ext_used.model.unique())))}) publish post-2100 <code>-ext</code> experiments, appended to the member they branch from after checking the declared parent and a 1 January 2101 branch date. " if len(ext_used) else '') + 'These continuations are shown in the figure but are not part of any metric or table here; the energy-imbalance, anomaly and CO2 exports include them where the required control or data exist.</p>') if beyond else ''}</div>
+  {figure("fig03_projections", "One panel per model: ensemble-mean tas by scenario (colour), concentration-driven solid and emissions-driven dashed; shading is the member range. The dotted line marks 2100; runs continuing past it are post-2100 extensions.")}
   {proj_tab}
 </section>
 

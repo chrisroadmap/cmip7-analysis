@@ -17,6 +17,7 @@ import build_manifest as B  # noqa: E402  (query() and KEYF; main is guarded)
 
 ESM_EXPS = ["esm-hist", "esm-piControl", "esm-scen7-h", "esm-scen7-hl", "esm-scen7-m", "esm-scen7-ml",
             "esm-scen7-l", "esm-scen7-vl", "esm-scen7-ln"]
+ESM_EXPS += [e + "-ext" for e in ESM_EXPS if "scen7" in e]
 QUERIES = [("co2", "tavg-h2m-hxy-u"), ("co2mass", "tavg-u-hm-u")]
 
 if __name__ == "__main__":

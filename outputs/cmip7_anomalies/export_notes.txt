@@ -1,3 +1,83 @@
+ACCESS-ESM1-6 scen7-h r1i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r2i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r3i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r4i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r5i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r6i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r7i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r8i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r9i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-h r10i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r1i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r2i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r3i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r4i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r5i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r6i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r7i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r8i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r9i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 scen7-vl r10i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r1i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r2i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r3i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r4i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r5i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r6i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r7i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r8i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r9i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r10i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r11i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r12i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r13i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r14i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r15i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r16i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r17i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r18i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r19i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r20i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r21i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r22i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r23i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r24i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r25i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r26i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r27i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r28i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r29i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-h r30i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r1i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r2i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r3i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r4i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r5i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r6i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r7i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r8i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r9i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r10i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r11i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r12i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r13i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r14i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r15i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r16i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r17i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r18i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r19i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r20i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r21i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r22i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r23i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r24i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r25i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r26i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r27i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r28i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r29i1p1f1: tas not fully acquired
+ACCESS-ESM1-6 esm-scen7-vl r30i1p1f1: tas not fully acquired
 CNRM-ESM2-1e historical r2i1p1f1: no piControl published, skipped
 CanESM5-1 historical r14i1p2f1 tas: 2 yr beyond control piControl r1i1p2f1 (extrapolated)
 CanESM5-1 historical r15i1p2f1 tas: 12 yr beyond control piControl r1i1p2f1 (extrapolated)
@@ -124,7 +204,24 @@ FGOALS-g3-5 scen7-vl r12i1p1f1 rlut: 51 yr beyond control piControl r1i1p1f1 (ex
 FGOALS-g3-5 scen7-vl r12i1p1f1 rsut: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
 FGOALS-g3-5 scen7-vl r12i1p1f1 rsdt: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
 ICON-XPP-1-1 historical r1i1p1f1: no piControl published, skipped
-IPSL-CM7A 1pctCO2 r1i1p1f1: tas not fully acquired
+ICON-XPP-1-1 1pctCO2 r1i1p1f1: no piControl published, skipped
+ICON-XPP-1-1 abrupt-4xCO2 r1i1p1f1: no piControl published, skipped
+ICON-XPP-1-1 scen7-m r1i1p1f1: no piControl published, skipped
+ICON-XPP-1-1 scen7-m r2i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-m r3i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-m r4i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-m r5i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-h r1i1p1f1: no piControl published, skipped
+ICON-XPP-1-1 scen7-h r2i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-h r3i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-h r4i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-h r5i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-vl r1i1p1f1: no piControl published, skipped
+ICON-XPP-1-1 scen7-vl r2i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-vl r3i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-vl r4i1p1f1: parent join rejected or absent, skipped
+ICON-XPP-1-1 scen7-vl r5i1p1f1: parent join rejected or absent, skipped
+IPSL-CM7A 1pctCO2 r1i1p1f1: no piControl published, skipped
 KACE-2-0-G historical r1i1p1f1: no piControl published, skipped
 KACE-2-0-G historical r2i1p1f1: no piControl published, skipped
 KACE-2-0-G historical r7i1p1f1: no piControl published, skipped
