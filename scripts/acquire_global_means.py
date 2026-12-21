@@ -144,6 +144,42 @@ def area_weights(ds):
     return w, kind
 
 
+def polygon_areas(ds):
+    """Unit-sphere areas of unstructured-grid cells from their vertex polygons.
+    Each cell is split into triangles fanned from its (normalised) vertex-mean
+    point; triangle areas come from the Van Oosterom-Strackee solid-angle
+    formula, so repeated (padding) vertices add zero.  Valid for convex cells
+    and for cells containing a pole."""
+    la = np.deg2rad(np.asarray(ds.variables["vertices_latitude"][:], dtype=float))
+    lo = np.deg2rad(np.asarray(ds.variables["vertices_longitude"][:], dtype=float))
+    P = np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], axis=-1)  # (cell, nv, 3)
+    C = P.mean(axis=1)
+    C /= np.linalg.norm(C, axis=-1, keepdims=True)
+    A, B = P, np.roll(P, -1, axis=1)
+    Cb = np.broadcast_to(C[:, None, :], A.shape)
+    num = np.abs(np.einsum("ijk,ijk->ij", Cb, np.cross(A, B)))
+    den = (1 + np.einsum("ijk,ijk->ij", Cb, A) + np.einsum("ijk,ijk->ij", A, B)
+           + np.einsum("ijk,ijk->ij", B, Cb))
+    return (2 * np.arctan2(num, den)).sum(axis=1)
+
+
+def reduce_unstructured(ds, var, tv):
+    """Global mean over an unstructured (time, cell) field with polygon-area
+    weights; the summed area must equal the sphere (4 pi) to 1e-3."""
+    w = polygon_areas(ds)
+    tot = float(w.sum())
+    assert abs(tot / (4 * np.pi) - 1) < 1e-3, f"cell areas sum to {tot / (4 * np.pi):.5f} x sphere"
+    v = ds.variables[var]
+    out = np.empty(len(tv))
+    step = max(1, int(2e7 // v.shape[-1]))
+    for i in range(0, len(tv), step):
+        x = np.ma.masked_invalid(np.ma.asarray(v[i:i + step], dtype=float))
+        if np.ma.getmaskarray(x).any():
+            raise ValueError("masked/NaN points in a global field")
+        out[i:i + step] = (np.ma.getdata(x) * w[None, :]).sum(axis=1) / tot
+    return out, tot / (4 * np.pi)
+
+
 def reduce_file(path, var):
     with netCDF4.Dataset(path) as ds:
         attrs = {k: str(ds.getncattr(k)) for k in ATTR_KEYS if k in ds.ncattrs()}
@@ -151,6 +187,15 @@ def reduce_file(path, var):
         units, cal = t.units, getattr(t, "calendar", "standard")
         tv = np.asarray(t[:], dtype=float)
         dates = cftime.num2date(tv, units, cal)
+        if "lat" not in ds.variables and "vertices_latitude" in ds.variables:
+            out, frac = reduce_unstructured(ds, var, tv)
+            v = ds.variables[var]
+            attrs.update(time_units=units, calendar=cal, weight_kind="cell_polygons",
+                         nlat="", nlon="", ncell=str(v.shape[-1]), area_over_sphere=f"{frac:.6f}",
+                         units=getattr(v, "units", ""))
+            df = pd.DataFrame({"time": tv, "year": [d.year for d in dates],
+                               "month": [d.month for d in dates], var: out})
+            return df, attrs
         wlat, kind = area_weights(ds)
         v = ds.variables[var]
         dims = v.dimensions
