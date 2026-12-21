@@ -73,6 +73,8 @@ step 05e_anomalies export_anomalies.py   # after 5f: esm-* files take their co2 
 step 06_figures_gmst figures_gmst.py
 step 06_figures_sensitivity figures_sensitivity.py
 step 06_figures_eei figures_eei.py
+if [ $DOWNLOAD -eq 1 ]; then step 06_acquire_prescribed_co2 acquire_prescribed_co2.py; fi
+step 06_figures_co2 figures_co2.py
 step 07_dataset_table dataset_table.py
 step 08_report build_report.py
 
