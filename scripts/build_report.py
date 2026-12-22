@@ -22,6 +22,11 @@ AR6_ECS_LIK, AR6_ECS_VL, AR6_TCR_LIK, AR6_TCR_VL = (2.5, 4.0), (2.0, 5.0), (1.4,
 TRACK = {"historical": "Concentration-driven", "esm-hist": "Emissions-driven"}
 
 
+def f1(x):
+    """One decimal with an explicit sign (true minus)."""
+    return f"{x:+.1f}".replace("-", "−")
+
+
 def f2(x, d=2):
     return "–" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:.{d}f}"
 
@@ -69,6 +74,8 @@ def main():
             return "only a control run so far"
         if not ex & {"historical", "esm-hist", "abrupt-4xCO2", "1pctCO2"}:
             return "only scenario runs whose declared parent historical run is not yet published"
+        if ex == {"1pctCO2"}:
+            return "only 1pctCO2 radiation fields (no tas, and no control or abrupt-4xCO2 run), so no ECS or TCR can be computed"
         if man[(man.source_id == m)].experiment_id.isin(["historical", "esm-hist"]).any():
             return "historical output acquired but not yet added to the analysis"
         return "no usable run yet"
@@ -78,7 +85,10 @@ def main():
     pend_txt = "".join(f" {', '.join(ms)} {'has' if len(ms) == 1 else 'have'} {r}." for r, ms in reasons.items())
     if pending:
         pend_txt += (f" {'It is' if len(pending) == 1 else 'These are'} listed in the holdings table but not analysed.")
-    n_files, gb = len(man), man["size"].sum() / 1e9
+    n_files = len(man)
+    n_got = int(dst.files_sha256_ok.sum() + dst.files_ok_stale_index.sum())
+    gb = man["size"].sum() / 1e9
+    n_missing = n_files - n_got
     n_stale = int(dst.files_ok_stale_index.sum())
     st = dst[dst.files_ok_stale_index > 0].groupby(["source_id", "experiment_id"]).files_ok_stale_index.sum()
     stale_txt = "; ".join(f"{s} {e}: {n}" for (s, e), n in st.items())
@@ -127,10 +137,10 @@ def main():
             fg_txt += (f" and to the {ok.offset_5yr.mean():+.2f} °C of the {len(ok)} runs of members {rng(ok)}, whose "
                        "metadata name their own-numbered historical run as parent with a branch in 2022")
         exc_html += fg_txt + ".</li>"
-    # the scenario that continues each member in the headline metrics (gmst.py preference m > h > vl)
+    # the scenario that continues each member in the headline metrics (gmst.py preference m > h > vl > hl > ml > l > ln)
     def headline_scen(model, member):
         have = set(sc_used[(sc_used.model == model) & (sc_used.member == member)].scenario)
-        for suffix in ("m", "h", "vl"):
+        for suffix in ("m", "h", "vl", "hl", "ml", "l", "ln"):
             for x in (f"scen7-{suffix}", f"esm-scen7-{suffix}"):
                 if x in have:
                     return x
@@ -196,6 +206,20 @@ def main():
     n_trend_hot = int((tt.min() > 1.645).sum())
 
     # ---- projections
+    beyond = {}   # model -> {scenario: last year} for runs that continue past 2100
+    for f in sorted((ROOT / "derived" / "gmst").glob("*scen7*.csv")):
+        mod, scn = f.name[:-4].split(".", 1)
+        last = int(pd.read_csv(f, usecols=["year"]).year.max())
+        if last > 2100:
+            beyond.setdefault(mod, {})[scn] = last
+    ext_used = sc[sc.scenario.str.endswith("-ext") & sc.used]
+    beyond_txt = "; ".join(f"{m} ({', '.join(sorted(d))}, to {min(d.values())}" + (f"–{max(d.values())}" if min(d.values()) != max(d.values()) else "") + ")"
+                           for m, d in sorted(beyond.items()))
+    cd = pd.read_csv(OUT / "co2_esm_vs_prescribed.csv")
+    cd100 = cd[cd.year == 2100]
+    cd21 = cd[cd.year == 2021]
+    cx = pd.read_csv(OUT / "cmip7_co2" / "cmip_data" / "co2_export_index.csv")
+    co2_surface = sorted(set(cx[cx.source == "surface"].model) & set(cd.model))
     proj = pm.copy()
     p_h = proj[proj.scenario.str.endswith("scen7-h")]
     p_vl = proj[proj.scenario.str.endswith("scen7-vl")]
@@ -332,11 +356,11 @@ def main():
         def n(e, var="tas"):
             x = g[(g.experiment_id == e) & g.variable.str.startswith(var + "_")]
             return x.variant_label.nunique()
-        sc = "/".join(str(n(f"scen7-{s}") or "–") for s in ("h", "m", "vl"))
-        esc_ = "/".join(str(n(f"esm-scen7-{s}") or "–") for s in ("h", "m", "vl"))
+        sc = "/".join(str(n(f"scen7-{s}") or "–") for s in ("h", "hl", "m", "ml", "l", "vl", "ln"))
+        esc_ = "/".join(str(n(f"esm-scen7-{s}") or "–") for s in ("h", "hl", "m", "ml", "l", "vl", "ln"))
         hold.append([f"<b>{esc(src)}</b>", esc(g.institution_id.iloc[0]), n("historical") or "–", n("esm-hist") or "–",
                      sc, esc_, "✓" if n("abrupt-4xCO2", "rlut") else "–", "✓" if n("1pctCO2") else "–"])
-    hold_tab = table(["Model", "Institution", "historical", "esm-hist", "scen7 h/m/vl", "esm-scen7 h/m/vl",
+    hold_tab = table(["Model", "Institution", "historical", "esm-hist", "scen7 h/hl/m/ml/l/vl/ln", "esm-scen7 h/hl/m/ml/l/vl/ln",
                       "abrupt-4xCO2 radiation", "1pctCO2"], hold, "num")
 
     hot_txt = ", ".join(hot_models)
@@ -426,7 +450,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   period and with CMIP6 for effective climate sensitivity (ECS) and transient climate response (TCR). The sample is
   small ({n_ukcaau} of {n_models} models on ESGF are from UK, Canadian and Australian centres), so these are model-by-model results, not an ensemble
   assessment.{esc(pend_txt)}</p>
-  <div class="meta"><span>{n_used} models analysed ({n_models} on ESGF)</span><span>{n_files:,} files · {gb:.0f} GB streamed</span>
+  <div class="meta"><span>{n_used} models analysed ({n_models} on ESGF)</span><span>{n_got:,} of {n_files:,} files · {gb:.0f} GB streamed</span>
   <span>{len(dst):,} datasets · all CC-BY-4.0</span><span>temperatures in °C vs 1850–1900</span>
   <span><a href="{REPO}">Code and data</a></span></div>
 </header>
@@ -507,14 +531,30 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
 
 <section>
   <h2>Projections</h2>
-  <div class="prose"><p>{n_proj} models have scenario runs joined to a published historical parent so far, through 2100 for scen7-h,
-  scen7-m and scen7-vl{(' (' + esc(' and '.join(sorted(set(m for m, _ in exc.index)))) + ' only through documented metadata exceptions; see Validation and data checks)') if len(exc) else ''}.
+  <div class="prose"><p>{n_proj} models have scenario runs joined to a published historical parent so far, through 2100 for the scen7-h,
+  scen7-m and scen7-vl scenarios (all metrics below are to 2100), with scen7-hl, -ml, -l and -ln also included where published{(' (' + esc(' and '.join(sorted(set(m for m, _ in exc.index)))) + ' only through documented metadata exceptions; see Validation and data checks)') if len(exc) else ''}.
   Under scen7-h, 2081–2100 warming ranges from {f2(p_h.dT_2081_2100.min())} to {f2(p_h.dT_2081_2100.max())} °C across
   models and tracks; under scen7-vl, from {f2(p_vl.dT_2081_2100.min())} to {f2(p_vl.dT_2081_2100.max())} °C. {n_proj_warm} of
   these {n_proj} warm more than observed over 2012–2021 in at least one track, so they should not be read as a CMIP7
-  projection range.</p></div>
-  {figure("fig03_projections", "One panel per model: ensemble-mean tas by scenario (colour), concentration-driven solid and emissions-driven dashed; shading is the member range.")}
+  projection range.</p>
+  {('<p>Some runs continue past 2100: ' + esc(beyond_txt) + '. ' + (f"{ext_used.model.nunique()} models ({esc(', '.join(sorted(ext_used.model.unique())))}) publish post-2100 <code>-ext</code> experiments, appended to the member they branch from after checking the declared parent and a 1 January 2101 branch date. " if len(ext_used) else '') + 'These continuations are shown in the figure but are not part of any metric or table here; the energy-imbalance, anomaly and CO2 exports include them where the required control or data exist.</p>') if beyond else ''}</div>
+  {figure("fig03_projections", "One panel per model: ensemble-mean tas by scenario (colour), concentration-driven solid and emissions-driven dashed; shading is the member range. The dotted line marks 2100; runs continuing past it are post-2100 extensions.")}
   {proj_tab}
+</section>
+
+<section>
+  <h2>CO<sub>2</sub> in the emissions-driven runs</h2>
+  <div class="prose"><p>The concentration-driven runs (<code>historical</code>, <code>scen7-*</code>) are given the CMIP7 prescribed
+  concentrations (input4MIPs <code>CR-CMIP</code> and <code>CR-&lt;scenario&gt;</code>, with <code>-ext</code> beyond 2100). The
+  emissions-driven runs (<code>esm-hist</code>, <code>esm-scen7-*</code>) compute their own CO<sub>2</sub> from emissions, so the
+  gap between the two is a measure of how each model's carbon cycle differs from the concentration pathway. Atmospheric CO<sub>2</sub>
+  is available for {cd.model.nunique()} models ({esc(', '.join(sorted(cd.model.unique())))}). In 2021 their ensemble means are
+  {f1(cd21.difference_ppm.min())} to {f1(cd21.difference_ppm.max())} ppm from the prescribed {cd21.prescribed_ppm.iloc[0]:.1f} ppm; in 2100 the difference ranges from {f1(cd100.difference_ppm.min())} to {f1(cd100.difference_ppm.max())} ppm
+  across models and scenarios. Where available the figure continues to 2200 with the <code>-ext</code> runs.
+ Model CO<sub>2</sub> is the global-mean atmospheric mass (<code>co2mass</code>) converted to ppm where published, otherwise the
+  area-weighted near-surface field (<code>co2</code>){(', the latter for ' + esc(', '.join(co2_surface))) if co2_surface else ''}, so the
+  models are not necessarily on exactly the same basis. Values are in <code>outputs/co2_esm_vs_prescribed.csv</code>.</p></div>
+  {figure("fig09_co2_esm", "One panel per model, colour = scenario: annual global-mean CO2 of the emissions-driven runs (esm-hist + esm-scen7; members thin, model mean solid) against the CMIP7 prescribed concentration (dotted).")}
 </section>
 
 <section>
@@ -574,13 +614,17 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   </div>
   {val_tab}
   <div class="prose"><ul>
-    <li>{n_files - n_stale:,} of {n_files:,} files matched their ESGF sha256 checksum. The other {n_stale} ({esc(stale_txt)})
+    <li>{n_got - n_stale:,} of {n_got:,} acquired files ({n_missing} of the {n_files:,} in the manifest could not be fetched: a data
+    node refuses the connection or returns 404 for files its index lists) matched their ESGF sha256 checksum. The other {n_stale} ({esc(stale_txt)})
     differ from the index but match the size the data node serves, consistent with files rewritten after indexing. They are
     complete and readable but cannot be checksum-verified, so CanESM5-1's ECS rests on the server copy of its control.</li>
     <li>Scenario runs are joined to their historical parent by metadata, not variant label: some UKESM1-3-LL esm-scen7 f1
     members branch from f2 esm-hist members. Runs whose declared parent is unpublished are not used
     (<code>splice_check.csv</code>).</li>
     {exc_html}{big_html}{tls_html}
+    <li>AWI-ESM3-4-2-veg-HR (all files) and the native-grid IPSL-CM7A files are on unstructured grids. Their global means use
+    cell areas computed from the vertex polygons (cell areas sum to the sphere within 0.1%). For IPSL-CM7A the regular
+    lon-lat copy (g245) is used in the analysis; the two grids' global means agree to better than 3×10⁻⁷ in every monthly value.</li>
     <li>Version tags: CanESM5-1 datasets carry <code>v20190429</code>, but their global attributes identify CMIP7 output
     created in 2026. UKESM1-3-LL <code>historical</code> is forcing variant f2, while its control and idealised runs are f1.</li>
     <li>Some datasets in the ESGF inventory are daily-maximum or daily-minimum brandings (<code>tmaxavg</code>,

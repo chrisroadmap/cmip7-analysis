@@ -24,16 +24,28 @@ CMIP6 validation data come from the Pangeo cloud archive and need a separate ven
 | 5. Historical and projected GSAT vs the GSAT ensemble | `scripts/gmst.py` (obs from `data/obs/`; `--obs <file>` rebuilds it from the full ensemble) | `derived/gmst/`, `outputs/historical_metrics.csv`, `projection_metrics.csv`, `splice_*.csv`, `drift_check.csv` |
 | 5b. CMIP6 historical metrics from the H22 supporting data (descriptive) | `scripts/cmip6_historical.py` | `outputs/cmip6_historical_metrics.csv`, `cmip6_splice_sensitivity.csv`, `cmip6_h22_checks.txt` |
 | 5c. Earth's energy imbalance vs observations (obs inputs vendored once by `scripts/obs_eei.py`) | `scripts/eei.py` | `derived/eei/`, `outputs/eei_metrics.csv`, `eei_obs.csv`, `eei_tests.csv`, `eei_control.csv`, `eei_sensitivity.csv` |
+| 5d. Future-scenario diagnostics: control-corrected EEI (`eei.py` also writes `derived/eei/<model>.<scenario>.csv`) and GSAT warming, per decade and per year to the end of each scenario | `scripts/projection_diagnostics.py` | `outputs/projection_decadal.csv`, `projection_annual.csv`, `eei_scenario_runs.csv` |
+| 5e. Annual anomalies vs piControl in the CMIP6 `cmip_data` layout (CSV); esm-* files also carry a `co2` column (ppm, absolute) from step 5f | `scripts/export_anomalies.py [--out DIR]` | `outputs/cmip7_anomalies/cmip_data/<model>/<experiment>/<model>_<experiment>_<member>_anomalies.csv` |
+| 5f. Atmospheric CO2 of the emissions-driven runs (esm-*): manifest, global-mean reduction, annual ppm export in the CMIP6 `cmip_data` layout | `scripts/build_manifest_co2.py`, `scripts/acquire_co2.py`, `scripts/export_co2.py [--out DIR] [--source auto\|mass\|surface]` | `inventory/manifest_co2_latest.csv`, `derived/co2/`, `outputs/cmip7_co2/cmip_data/<model>/<experiment>/<model>_<experiment>_<member>_co2.csv` |
 | 6. Figures | `scripts/figures_gmst.py`, `scripts/figures_sensitivity.py`, `scripts/figures_eei.py` | `figures/fig01–fig08`, `fig02b` (PNG + PDF), `outputs/lineage_pairs.csv` |
+| 6b. esm-* atmospheric CO2 against the CMIP7 prescribed concentrations (input4MIPs `CR-*` annual global means, downloaded once by `acquire_prescribed_co2.py`) | `scripts/acquire_prescribed_co2.py`, `scripts/figures_co2.py` | `derived/prescribed_co2/`, `figures/fig09_co2_esm` (PNG + PDF), `outputs/co2_esm_vs_prescribed.csv` |
 | 7. Dataset citation table | `scripts/dataset_table.py` | `outputs/cmip7_dataset_table.csv` |
 | 8. Report (GitHub Pages) | `scripts/build_report.py` | `docs/index.html`, `docs/figures/` |
 | One-off | `scripts/oneoff_esmhist_scen7m.py`: every emissions-driven run to 2026 vs observations (not in the report) | `figures/oneoff_esmhist_scen7m` |
 
 Run every script from the repository root with `.venv/bin/python -I scripts/<name>.py`. Steps 4–8 need
-only the derived files committed here (about 130 MB), so every number, figure and the report regenerate
-without downloading anything. Steps 1–2 move about 400 GB over ESGF and are resumable. ESGF holdings
+only the derived files committed here (about 200 MB), so every number, figure and the report regenerate
+without downloading anything. Steps 1–2 move about 475 GB over ESGF and are resumable. ESGF holdings
 change daily, so a fresh step 1 will not reproduce the 2026-12-21 manifest; `inventory/manifest_2026-12-21.csv`
 records exactly what was used.
+
+`scripts/run_all.sh` runs the steps above in order and stops at the first failure, writing one log per
+step to `logs/run_all_<timestamp>/`. By default it runs steps 1–2 (twice for acquisition, to retry
+transient failures), the CO2 pipeline (5f, before 5e) and steps 4–8 except the CMIP6-only parts.
+`--no-download` skips the ESGF steps (1, 2 and the CO2 manifest/acquisition) and regenerates everything from the
+committed derived files. `--with-cmip6` adds step 3 (in `.venv-acq`), `sensitivity.py cmip6` and 5b.
+`--accept-stale` and `--insecure-host <host>` go to `acquire_global_means.py`. It does not touch git
+and does not update the numbers in README.md and METHODS.md, so review the diff and do both yourself.
 
 ### Weekly refresh
 
@@ -60,7 +72,7 @@ Hausfather et al. 2022 supporting data, one member each). They are not part of t
 
 ## Inputs and licences
 
-- CMIP7 model output: ESGF, all 2,547 datasets CC-BY-4.0. Cite per the
+- CMIP7 model output: ESGF, all 2,745 datasets CC-BY-4.0. Cite per the
   [CMIP7 terms of use](https://wcrp-cmip.github.io/cmip7-guidance/docs/CMIP7/Guidance_for_users/#2-terms-of-use-and-citations-requirements);
   dataset IDs, versions and tracking IDs are in `outputs/cmip7_dataset_table.csv`.
 - CMIP6 output: Pangeo `gs://cmip6`. The seven models used (ACCESS-ESM1-5, CanESM5, CNRM-ESM2-1,

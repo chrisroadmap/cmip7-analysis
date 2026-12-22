@@ -135,6 +135,16 @@ def load_cmip6_val(model, exp, member, var):
     return annual(mon, var, at["calendar"], f"{model} {exp} {var}"), at
 
 
+def ext_branches_here(ext_attrs, parent_exp, parent_mem, last_year, first_year):
+    """True if a <scenario>-ext run is a continuation of this scenario member: its declared parent is
+    the scenario run and member, it branches on 1 January of the year after the scenario's last, and
+    its first year in the file is that year."""
+    d = cftime.num2date(float(ext_attrs["branch_time_in_parent"]),
+                        ext_attrs.get("parent_time_units") or ext_attrs["time_units"], ext_attrs["calendar"])
+    return (ext_attrs.get("parent_experiment_id") == parent_exp and ext_attrs.get("parent_variant_label") == parent_mem
+            and (d.year, d.month, d.day) == (last_year + 1, 1, 1) and first_year == last_year + 1)
+
+
 # ------------------------------------------------------- branch alignment
 def _nearest_jan1(bt, units, calendar, what):
     d = cftime.num2date(bt, units, calendar)

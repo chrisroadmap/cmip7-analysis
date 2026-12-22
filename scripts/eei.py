@@ -17,8 +17,16 @@ Observations (data/obs/eei/, built by scripts/obs_eei.py), all as W m-2 of Earth
 Estimators: a model is compared with OHC-based estimates through the OLS slope of its cumulative
 heat (the same estimator applied to an OHC series) and with CERES through the window mean of N.
 
-Outputs: derived/eei/<model>.<track>.csv (annual corrected N per member)
-         outputs/eei_metrics.csv, eei_obs.csv, eei_tests.csv, eei_sensitivity.csv, eei_control.csv
+Future scenarios: the same correction is applied to every scenario continuation, over its full
+length (to 2100, ACCESS-ESM1-6 to 2150), and saved as derived/eei/<model>.<scenario>.csv. Where
+the contemporaneous control years run past the end of the control, the control's OLS line is
+extrapolated (it is mostly a constant energy leak); the number of such years is recorded in
+outputs/eei_scenario_runs.csv. Scenario series are not tested
+against observations.
+
+Outputs: derived/eei/<model>.<track>.csv and <model>.<scenario>.csv (annual corrected N per member)
+         outputs/eei_metrics.csv, eei_obs.csv, eei_tests.csv, eei_sensitivity.csv, eei_control.csv,
+         eei_scenario_runs.csv
 """
 import json, pathlib, sys
 import numpy as np
@@ -33,7 +41,7 @@ SEC = 365.25 * 86400
 A_EARTH = 4 * np.pi * 6.371e6 ** 2
 HIST_END, LAST = 2021, 2024
 CONTROL = {"historical": "piControl", "esm-hist": "esm-piControl"}
-SCEN = {"historical": ["scen7-m", "scen7-h", "scen7-vl"], "esm-hist": ["esm-scen7-m", "esm-scen7-h", "esm-scen7-vl"]}
+SCEN = {"historical": ["scen7-m", "scen7-h", "scen7-vl", "scen7-hl", "scen7-ml", "scen7-l", "scen7-ln"], "esm-hist": ["esm-scen7-m", "esm-scen7-h", "esm-scen7-vl", "esm-scen7-hl", "esm-scen7-ml", "esm-scen7-l", "esm-scen7-ln"]}
 # Ocean share of Earth's heat gain (von Schuckmann et al. 2023: "about 89 %" for 1971-2020 and
 # 2006-2020); AR6 SPM A.4.2 "91%" as a sensitivity
 F_OCEAN, F_OCEAN_ALT = 0.89, 0.91
@@ -116,6 +124,17 @@ def net(model, exp, mem):
     return (sd - su - lu).dropna(), a
 
 
+def net_ext(model, exp, mem):
+    """net() of a scenario run, continued by its <exp>-ext run (radiation fully acquired, branching
+    from this member on 1 January after the scenario's last year) where one exists."""
+    n, a = net(model, exp, mem)
+    if has_rad(model, exp + "-ext", mem):
+        e, ea = net(model, exp + "-ext", mem)
+        if L.ext_branches_here(ea, exp, mem, int(n.index.max()), int(e.index.min())):
+            n = pd.concat([n, e])
+    return n, a
+
+
 def _complete():
     """Datasets whose every manifest file has been reduced (partially acquired ones are skipped)."""
     m = pd.read_csv(L.ROOT / "inventory" / "manifest_latest.csv")
@@ -174,7 +193,7 @@ def splice_parents():
 
 
 def build(model, joins):
-    series, ctl_rows, sens = {}, [], []
+    series, ctl_rows, sens, scen_series, scen_rows = {}, [], [], {}, []
     for hexp, cexp in CONTROL.items():
         mems = [m for m in L.members_cmip7(model, hexp, "rsdt") if has_rad(model, hexp, m)]
         if not mems:
@@ -185,6 +204,7 @@ def build(model, joins):
             ctl_rows.append({"model": model, "track": hexp, "control": cexp, "note": "no control radiation published"})
             continue
         cols, raw_cols, inside = {}, {}, []
+        scols = {s: {} for s in SCEN[hexp]}
         for mem in mems:
             h, ha = net(model, hexp, mem)
             h = h.loc[:HIST_END]
@@ -199,6 +219,18 @@ def build(model, joins):
             if c["N"].index.min() <= by <= c["N"].index.max():
                 inside.append(mem)
             raw_cols[mem] = h
+            h21 = h.loc[:HIST_END]
+            for s in SCEN[hexp]:
+                smem = joins.get((model, mem, s))
+                if smem and has_rad(model, s, smem):
+                    x, _ = net_ext(model, s, smem)
+                    f = pd.concat([h21, x.loc[HIST_END + 1:]])
+                    cyf = by + (f.index.to_numpy(float) - f.index.min())
+                    scols[s][mem] = f - np.polyval(c["lin"], cyf)
+                    scen_rows.append({"model": model, "track": hexp, "member": mem, "scenario": s,
+                                     "scenario_member": smem, "control": cexp,
+                                     "last_year": int(f.index.max()),
+                                     "control_years_extrapolated": int((cyf > c["N"].index.max()).sum())})
             cols[mem] = h - np.polyval(c["lin"], cy)
             for variant, ref in [("control_mean", np.full(len(cy), c["mean"])),
                                  ("control_quadratic", np.polyval(c["quad"], cy))]:
@@ -217,19 +249,23 @@ def build(model, joins):
                              **model_metrics(cols[mem])})
         df = pd.DataFrame(cols)
         series[hexp] = (df, ctl_variability(c["N"], c["lin"]), c)
-    return series, ctl_rows, sens
+        scen_series.update({s: d for s, d in ((s, pd.DataFrame(v)) for s, v in scols.items()) if d.shape[1]})
+    return series, ctl_rows, sens, scen_series, scen_rows
 
 
 def main():
     DER.mkdir(parents=True, exist_ok=True)
     joins = splice_parents()
     obs = obs_estimates()
-    rows, tests, ctl_all, sens_all = [], [], [], []
+    rows, tests, ctl_all, sens_all, scen_all = [], [], [], [], []
     models = sorted({p.name.split(".")[4] for p in L.MONTHLY.glob("*.historical.*.rsdt.*")} |
                     {p.name.split(".")[4] for p in L.MONTHLY.glob("*.esm-hist.*.rsdt.*")})
     for model in models:
-        series, ctl_rows, sens = build(model, joins)
+        series, ctl_rows, sens, scen_series, scen_rows = build(model, joins)
         ctl_all += ctl_rows
+        scen_all += scen_rows
+        for s_, d in scen_series.items():
+            d.round(5).to_csv(DER / f"{model}.{s_}.csv", index_label="year")
         sens_all += sens
         for hexp, (df, iv, c) in series.items():
             df.round(5).to_csv(DER / f"{model}.{hexp}.csv", index_label="year")
@@ -255,6 +291,7 @@ def main():
     met.to_csv(OUT / "eei_metrics.csv", index=False)
     obs.to_csv(OUT / "eei_obs.csv", index=False)
     pd.DataFrame(ctl_all).to_csv(OUT / "eei_control.csv", index=False)
+    pd.DataFrame(scen_all).to_csv(OUT / "eei_scenario_runs.csv", index=False)
     t = pd.DataFrame(tests)
     # Verdict per model/track/metric: inconsistent only if |z| > 1.645 against EVERY observational
     # estimate available for that metric (same sign); otherwise consistent with at least one.

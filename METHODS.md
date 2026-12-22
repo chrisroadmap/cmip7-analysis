@@ -1,7 +1,6 @@
 # CMIP7 analysis: warming and climate sensitivity (methods)
 
-Status: snapshot of ESGF holdings taken **2026-12-21** (all 10,232 manifest files acquired). The manifest lists
-2,547 datasets, about 400 GB, from 16 models. CMIP7 publication
+Status: snapshot of ESGF holdings taken **2026-12-21** (13,637 of 13,646 manifest files acquired; the 9 missing are listed in §1.1). CMIP7 publication
 is ongoing daily; every number here is specific to that snapshot and will change.
 
 ## 1. Data
@@ -13,22 +12,34 @@ is ongoing daily; every number here is specific to that snapshot and will change
   sizes, sha256 checksums, versions; latest version per dataset only). Both indexes responded when this
   manifest was built, and no dataset in the previous manifest is missing from this one.
 - Branded variables: `tas_tavg-h2m-hxy-u` (monthly, region `glb`); `rsdt`, `rsut`, `rlut`
-  `_tavg-u-hxy-u` (monthly) for piControl and abrupt-4xCO2 (ECS) and for historical, esm-hist,
+  `_tavg-u-hxy-u` (monthly) for piControl and abrupt-4xCO2 (ECS), 1pctCO2, and for historical, esm-hist,
   esm-piControl and the scen7/esm-scen7 files that start by 2024 (energy imbalance, §2.10). Sub-monthly output is not used:
   CAS-ESM2-1-CSM `scen7-vl` publishes `tas` only as 3-hourly fields, so it is absent here.
 - Experiments: `historical`, `esm-hist`, `piControl`, `esm-piControl`, `abrupt-4xCO2`, `1pctCO2`,
   and the ScenarioMIP `scen7-*` / `esm-scen7-*` scenarios h, m and vl. The `hl` scenario is acquired but
   not analysed: EC-Earth3-ESM-1-1 `esm-scen7-hl` r1 (`tas`, 2022–2100), ACCESS-ESM1-6 `esm-scen7-hl`
   (10 members, `tas`, 2022–2100) and ICON-XPP-1-1 `scen7-hl` (5 members, `tas`).
+  The post-2100 extensions `<scenario>-ext` (2101 onward) are in the manifests. Only ICON-XPP-1-1
+  (`scen7-h/hl/m/vl-ext`, 2101–2150) and EC-Earth3-ESM-1-1 (`esm-scen7-h/vl-ext` r1, 2101–2200) publish them so far.
+  Each is appended to the scenario member it declares as parent, only if `parent_experiment_id`,
+  `parent_variant_label` and a `branch_time_in_parent` of 1 January 2101 all match (`cmiplib.ext_branches_here`;
+  rejected joins appear in `outputs/splice_check.csv`). All 2081–2100 and earlier metrics are unchanged.
+  Not extended: ICON and EC-Earth have no published piControl / esm-piControl, so the energy-imbalance and
+  anomaly outputs do not exist for them (the code appends `-ext` there when a control appears; ACCESS-ESM1-6 and
+  others already publish their scenarios past 2100 inside the main experiment). The EC-Earth
+  `esm-scen7-h/vl-ext` near-surface `co2` files fail to reduce, so the CO2 export uses `co2mass` (2101–2200).
   Experiment definitions (WCRP-universe CV, saved in `reference/cmip7_cv/`): `historical` and
   `esm-hist` run 1850–2021; `scen7-*` run 2022–2100. `scen7-h` = "High emission scenario … expected
   to result in forcings below SSP5-8.5"; `scen7-m` = "Medium … extending current policies";
   `scen7-vl` = "Very Low … limiting warming to 1.5C by the end of the century".
 - Acquisition: `scripts/acquire_global_means.py`. Each file is downloaded over HTTPS (dropped
   connections resume with an HTTP Range request where the node supports it), sha256-verified
-  against the index checksum (10,219 of 10,232 files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
+  against the index checksum (13,624 of 13,637 acquired files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
   field is retained (peak raw footprint ≈ workers × one file). Outputs: `derived/monthly/<dataset>/`,
   global attributes in `derived/attrs/`, per-file log in `derived/acquire_log.csv`.
+- Not acquired (9 files): CanESM6-0-MR `1pctCO2` `rlut`/`rsdt`/`rsut` (3 files, the second file of each; the Canadian node drops the TLS connection on
+  every attempt), and EC-Earth3-ESM-1-1 `esm-scen7-h`/`-vl` r4 radiation (6 files; the BSC node returns HTTP 404 for files its
+  index lists). The same r4 `co2mass` file is also missing.
 - TLS: `--insecure-host <host>` turns off certificate checking for one host only (provided for the
   CAS node `esg-earthlab.iap.ac.cn`, whose certificate expired on 2026-11-22). Files fetched that way
   must match the index sha256 exactly (the stale-index exception does not apply to them). No file in
@@ -478,6 +489,17 @@ Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo
   quadratic control fit raises its 2005–2019 and 2015–2024 values by 0.07 W m⁻² (the change between
   them by less than 0.01), the largest quadratic-fit shift of any model in `eei_sensitivity.csv`.
 
+### 2.11 CO2 of the emissions-driven runs against the prescribed concentrations (`scripts/figures_co2.py`, fig09)
+
+Annual global-mean CO2 (ppm) from `outputs/cmip7_co2` (§ `export_co2.py`: `co2mass` converted at 7.802e12 kg ppm⁻¹ where
+published, else the area-weighted near-surface `co2`), each `esm-scen7-<s>` member joined to its `esm-hist` parent
+member through `splice_check.csv` (2021/2022), with `-ext` runs appended as for temperature. The reference is the CMIP7
+prescribed concentration used by the concentration-driven runs: input4MIPs annual global-mean `co2` (grid `gm`) of
+`CR-CMIP-1-0-0` to 2021, then the latest release of `CR-<scenario>` (2022–2100, `1-1-0`) and `CR-<scenario>-ext`
+(2101 onward), downloaded and sha256-verified by `scripts/acquire_prescribed_co2.py`. The model-minus-prescribed
+ensemble-mean difference in 2021, 2050, 2100, 2150 and 2200 is in `outputs/co2_esm_vs_prescribed.csv`. Descriptive only:
+no test is applied. Model mass-based and near-surface CO2 are not strictly the same quantity.
+
 ## 3. Caveats
 - Early and non-random sample: CMIP7 holdings are dominated by UK, Canadian and Australian centres;
   CMIP7 ensemble statistics are not representative of the eventual CMIP7 ensemble.
@@ -494,6 +516,23 @@ Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo
   between a CMIP7 model and its CMIP6 predecessor combine model and forcing changes.
 - esm-hist runs simulate their own CO₂; part of any esm-hist vs historical difference is CO₂, not
   climate response.
+
+### 2.12 Unstructured-grid models (`scripts/acquire_global_means.py`)
+
+AWI-ESM3-4-2-veg-HR and IPSL-CM7A publish on unstructured grids (one `cell` dimension; `latitude`, `longitude`,
+`vertices_latitude`, `vertices_longitude`; no `lat`/`lon` axes and no `areacella` in the manifest). Global means use
+cell areas computed from the vertex polygons: each cell is fanned into triangles from its normalised vertex mean and
+summed with the Van Oosterom-Strackee solid-angle formula (repeated padding vertices add zero). The file is rejected
+unless the cell areas sum to the sphere (4π) within 0.1% (observed: AWI 0.99998, IPSL 1.00000). The weighting is recorded
+as `weight_kind = polygon_area` in `derived/attrs`. This is a provisional method: if the modelling centres publish
+regular-grid (`lat`/`lon`) or `areacella` versions of these fields, switch to them and re-reduce. At this snapshot the
+radiation fields of these models are acquired but no ECS/TCR is computed, because AWI has no `tas` and neither model
+has a `piControl` or `abrupt-4xCO2` in the index.
+
+IPSL-CM7A also publishes a regular lon-lat copy of each field (grid `g245`, alongside the native unstructured `g243`).
+Where a dataset exists on both, `cmiplib.dskey` uses the `g245` copy (weights from `lat_bnds`). For the historical `tas`,
+`rsdt`, `rsut` and `rlut` the two reductions agree to better than 3e-7 in native units (every monthly value, historical and 1pctCO2), which validates the polygon-area method
+on a real grid. AWI-ESM3-4-2-veg-HR only has the unstructured grid (`g122`).
 
 ## 4. Citation / data availability (CMIP7 requirements)
 No CMIP7 DOIs had been minted as of the guidance page (2026-09-23). Datasets are cited by DRS id and
