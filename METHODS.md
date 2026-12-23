@@ -492,13 +492,15 @@ Descriptive counterpart to fig02 for CMIP6, from the H22 supporting data (Zenodo
 ### 2.11 CO2 of the emissions-driven runs against the prescribed concentrations (`scripts/figures_co2.py`, fig09)
 
 Annual global-mean CO2 (ppm) from `outputs/cmip7_co2` (§ `export_co2.py`: `co2mass` converted at 7.802e12 kg ppm⁻¹ where
-published, else the area-weighted near-surface `co2`), each `esm-scen7-<s>` member joined to its `esm-hist` parent
+published, else the area-weighted near-surface `co2`; CNRM-ESM2-1e labels its `co2` 1e-6 but stores mol/mol, so it is
+multiplied by 1e6), each `esm-scen7-<s>` member joined to its `esm-hist` parent
 member through `splice_check.csv` (2021/2022), with `-ext` runs appended as for temperature. The reference is the CMIP7
 prescribed concentration used by the concentration-driven runs: input4MIPs annual global-mean `co2` (grid `gm`) of
 `CR-CMIP-1-0-0` to 2021, then the latest release of `CR-<scenario>` (2022–2100, `1-1-0`) and `CR-<scenario>-ext`
 (2101 onward), downloaded and sha256-verified by `scripts/acquire_prescribed_co2.py`. The model-minus-prescribed
 ensemble-mean difference in 2021, 2050, 2100, 2150 and 2200 is in `outputs/co2_esm_vs_prescribed.csv`. Descriptive only:
-no test is applied. Model mass-based and near-surface CO2 are not strictly the same quantity.
+no test is applied. fig09 draws the historical period (to 2021) in black, using every exported `esm-hist` member, and
+also shows models that have no `esm-scen7` run yet; the CSV covers only the joined scenario runs. Model mass-based and near-surface CO2 are not strictly the same quantity.
 
 ## 3. Caveats
 - Early and non-random sample: CMIP7 holdings are dominated by UK, Canadian and Australian centres;

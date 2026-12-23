@@ -14,7 +14,8 @@ Two sources, chosen per run by --source (default auto = mass where available):
            fraction of the whole atmosphere. 1 ppm = M_dry_atm / M_dry_air * M_CO2 * 1e-6, with
            M_dry_atm = 5.1352e18 kg (Trenberth & Smith 2005), M_dry_air = 28.965 g/mol,
            M_CO2 = 44.009 g/mol. Assumes a constant atmospheric mass.
-  surface  co2 (near-surface mole fraction, 1e-6), area-weighted global mean.
+  surface  co2 (near-surface mole fraction, 1e-6), area-weighted global mean. Files labelled 1e-6 whose
+           values are plainly mol/mol (below 0.01) are multiplied by 1e6.
 Runs with neither complete are skipped.
 
   python -I scripts/export_co2.py [--out DIR] [--source auto|mass|surface] [--model M ...]
@@ -47,6 +48,11 @@ def annual_ppm(dskey, var):
         return a / KG_PER_PPM
     if at["units"] not in ("1E-06", "1e-06"):
         raise ValueError(f"{dskey}: co2 units {at['units']!r}, expected 1e-06")
+    if a.max() < 0.01:    # labelled 1e-06 but stored as mol/mol (CNRM-ESM2-1e)
+        print(f"{dskey}: values are mol/mol despite units {at['units']!r}; multiplied by 1e6")
+        a = a * 1e6
+    if not (a.min() > 100 and a.max() < 10000):
+        raise ValueError(f"{dskey}: implausible CO2 {a.min():.3g}-{a.max():.3g} ppm")
     return a
 
 

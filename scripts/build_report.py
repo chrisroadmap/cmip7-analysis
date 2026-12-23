@@ -219,7 +219,8 @@ def main():
     cd100 = cd[cd.year == 2100]
     cd21 = cd[cd.year == 2021]
     cx = pd.read_csv(OUT / "cmip7_co2" / "cmip_data" / "co2_export_index.csv")
-    co2_surface = sorted(set(cx[cx.source == "surface"].model) & set(cd.model))
+    co2_hist_only = sorted(set(cx[cx.experiment == "esm-hist"].model) - set(cd.model))
+    co2_surface = sorted(set(cx[cx.source == "surface"].model) & (set(cd.model) | set(co2_hist_only)))
     proj = pm.copy()
     p_h = proj[proj.scenario.str.endswith("scen7-h")]
     p_vl = proj[proj.scenario.str.endswith("scen7-vl")]
@@ -550,11 +551,11 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   gap between the two is a measure of how each model's carbon cycle differs from the concentration pathway. Atmospheric CO<sub>2</sub>
   is available for {cd.model.nunique()} models ({esc(', '.join(sorted(cd.model.unique())))}). In 2021 their ensemble means are
   {f1(cd21.difference_ppm.min())} to {f1(cd21.difference_ppm.max())} ppm from the prescribed {cd21.prescribed_ppm.iloc[0]:.1f} ppm; in 2100 the difference ranges from {f1(cd100.difference_ppm.min())} to {f1(cd100.difference_ppm.max())} ppm
-  across models and scenarios. Where available the figure continues to 2200 with the <code>-ext</code> runs.
+  across models and scenarios. {(esc(', '.join(co2_hist_only)) + ' so far publish' + ('es' if len(co2_hist_only) == 1 else '') + ' CO<sub>2</sub> for <code>esm-hist</code> only; the figure shows that historical period, and these numbers exclude it. ') if co2_hist_only else ''}Where available the figure continues to 2200 with the <code>-ext</code> runs.
  Model CO<sub>2</sub> is the global-mean atmospheric mass (<code>co2mass</code>) converted to ppm where published, otherwise the
   area-weighted near-surface field (<code>co2</code>){(', the latter for ' + esc(', '.join(co2_surface))) if co2_surface else ''}, so the
   models are not necessarily on exactly the same basis. Values are in <code>outputs/co2_esm_vs_prescribed.csv</code>.</p></div>
-  {figure("fig09_co2_esm", "One panel per model, colour = scenario: annual global-mean CO2 of the emissions-driven runs (esm-hist + esm-scen7; members thin, model mean solid) against the CMIP7 prescribed concentration (dotted).")}
+  {figure("fig09_co2_esm", "One panel per model: annual global-mean CO2 of the emissions-driven runs, esm-hist in black and esm-scen7 coloured by scenario (members thin, model mean solid), against the CMIP7 prescribed concentration (dotted).")}
 </section>
 
 <section>
