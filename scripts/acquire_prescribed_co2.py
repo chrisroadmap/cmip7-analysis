@@ -3,13 +3,14 @@ global-mean files (frequency yr, grid gm) of the historical dataset (CR-CMIP) an
 scenario (CR-<scenario>) and its post-2100 extension (CR-<scenario>-ext). The files are tiny (< 1 MB).
 
 For each source_id the latest published version on ESGF is used; every file is sha256-verified.
+If a mirror fails, the others listed by ESGF are tried, over a few rounds.
 
 Output: derived/prescribed_co2/<source_id>.csv   columns: year, co2 (ppm)
         derived/prescribed_co2/sources.csv       source, version, files, first/last year, units, urls
 
   python -I scripts/acquire_prescribed_co2.py
 """
-import hashlib, pathlib, re, tempfile
+import hashlib, pathlib, re, tempfile, time
 import cftime
 import netCDF4
 import numpy as np
@@ -27,6 +28,23 @@ def version_key(source_id):
     return tuple(int(x) for x in source_id.rsplit("-", 3)[1:])
 
 
+def fetch(urls, checksum, rounds=3):
+    """Return (content, url) from the first mirror that serves a file with the right sha256."""
+    for attempt in range(rounds):
+        for url in urls:
+            try:
+                r = requests.get(url, timeout=120)
+                r.raise_for_status()
+                if hashlib.sha256(r.content).hexdigest() != checksum:
+                    raise ValueError("sha256 mismatch")
+                return r.content, url
+            except (requests.RequestException, ValueError) as e:
+                print(f"failed ({type(e).__name__}): {url}", flush=True)
+        if attempt < rounds - 1:
+            time.sleep(5 * 2**attempt)
+    raise RuntimeError(f"no mirror could serve {urls}")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     cat = ESGFCatalog()
@@ -39,14 +57,10 @@ def main():
     rows = []
     for i in cat._get_file_info(quiet=True):
         sid = i["dataset_id"].split("|")[0].split(".")[4]
-        url = i["HTTPServer"][0]
+        content, url = fetch(i["HTTPServer"], i["checksum"])
         with tempfile.TemporaryDirectory() as td:
             raw = pathlib.Path(td) / pathlib.Path(url).name
-            r = requests.get(url, timeout=120)
-            r.raise_for_status()
-            raw.write_bytes(r.content)
-            if hashlib.sha256(r.content).hexdigest() != i["checksum"]:
-                raise ValueError(f"{url}: sha256 mismatch")
+            raw.write_bytes(content)
             with netCDF4.Dataset(raw) as nc:
                 v = nc["co2"]
                 t = nc["time"]
