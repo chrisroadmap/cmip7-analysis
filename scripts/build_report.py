@@ -173,6 +173,7 @@ def main():
     # ---- sensitivity
     lp = lp.sort_values("ECS", ascending=False)
     n7 = len(lp)
+    n_pair = int(lp.predecessor.notna().sum())   # read back from CSV, "no predecessor" is NaN
     n_lower = int((lp.ECS_change == "lower").sum())
     n_lower1 = int((lp.ECS_change_single_range == "lower").sum())
     n_untested = int((lp.ECS_change == "untested").sum())
@@ -244,7 +245,7 @@ def main():
             f"<b>{esc(r.model)}</b>", esc(r.member),
             f"{f2(r.ECS)} <span class='rng'>{f2(r.ECS_p05)}–{f2(r.ECS_p95)}</span>",
             f2(r.ECS_21_150), f2(r.F2x), f2(r["lambda"]), f2(r.TCR),
-            f"{esc(r.predecessor)}", f2(r.pred_ECS), f2(r.pred_TCR),
+            esc(r.predecessor) if isinstance(r.predecessor, str) else "none", f2(r.pred_ECS), f2(r.pred_TCR),
             f"<span class='chip {'lo' if r.ECS_change == 'lower' else ('hi' if r.ECS_change == 'higher' else 'nc')}'>"
             f"{f2(r.dECS, 2) if np.isfinite(r.dECS) else '–'}</span>"])
     sens_tab = table(["CMIP7 model", "Member", "ECS (5–95%)", "ECS yr 21–150", "ERF₂ₓ (W m⁻²)", "λ (W m⁻² °C⁻¹)", "TCR",
@@ -459,8 +460,8 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
 <section>
   <h2>Key results</h2>
   <div class="findings">
-    <div class="finding"><span class="eyebrow">ECS vs CMIP6 predecessor</span><span class="k">{n_lower} of {n7} lower</span>
-      <p>{n_lower} of {n7} CMIP7 models have a lower 150-yr Gregory ECS than their nearest CMIP6 predecessor, with
+    <div class="finding"><span class="eyebrow">ECS vs CMIP6 predecessor</span><span class="k">{n_lower} of {n_pair} lower</span>
+      <p>{n_lower} of {n_pair} CMIP7 models with a CMIP6 predecessor have a lower 150-yr Gregory ECS than it, with
       non-overlapping 5–95% regression ranges ({n_lower1} under the looser test that only the predecessor's value lies
       outside the CMIP7 range{f"; {n_untested} untested" if n_untested else ""}). CMIP7 ECS spans
       {f2(lp.ECS.min())}–{f2(lp.ECS.max())} °C.</p></div>
@@ -484,7 +485,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     <p>ECS is the 150-year Gregory estimate from <code>abrupt-4xCO2</code>, with anomalies taken against a 21-yr running
     mean of the contemporaneous <code>piControl</code> (Zelinka et al. 2020 convention). TCR is the mean of years 61–80 of
     <code>1pctCO2</code>, with the control drift removed by a linear fit (the ESMValTool convention behind AR6 Table 7.SM.5).
-    Each CMIP7 model is paired with its nearest CMIP6 predecessor by model family. The pairings are our judgement, not
+    Each CMIP7 model is paired with its nearest CMIP6 predecessor by model family, where there is a clear one. The pairings are our judgement, not
     an official lineage, and the predecessors are recomputed with the same code so the differences are method-consistent.
     CanESM5-1 is CanESM5.1-p2 (<a href="https://doi.org/10.5194/gmd-16-6553-2023">Sigmond et al. 2023</a>), whose atmosphere
     was retuned to an effective climate sensitivity of 4.09 K (their value; {cs1.ECS:.2f} °C here) and which is

@@ -12,9 +12,9 @@ skip, log) and redirects its paths, so nothing here touches the tas / radiation 
   co2      2-D near-surface field -> area-weighted global mean (acquire_global_means.reduce_file)
   co2mass  already a global scalar series (dims: time) -> stored as is, in kg
 
-Usage: python -I scripts/acquire_co2.py [--sources A,B] [--exclude C] [--accept-stale] [--insecure-host H]
+Usage: python -I scripts/acquire_co2.py [--sources A,B] [--exclude C] [--accept-stale] [--insecure-host H] [--force]
 """
-import pathlib, sys, threading
+import pathlib, sys
 import numpy as np
 import pandas as pd
 import netCDF4
@@ -26,20 +26,19 @@ D = A.ROOT / "derived" / "co2"
 A.MAN, A.OUT, A.ATTR, A.LOG = A.ROOT / "inventory" / "manifest_co2_latest.csv", D / "monthly", D / "attrs", D / "acquire_log.csv"
 A.HOST_LIMIT["crd-esgf-drc.ec.gc.ca"] = 2   # the CanESM5-1 node drops connections (SSLEOFError) at 5 parallel
 _reduce_field = A.reduce_file
-_nc_lock = threading.Lock()   # netCDF4 / HDF5 are not thread-safe (segfault with parallel readers)
 
 
-def reduce_any(path, var):
-    with _nc_lock:
-        return _reduce_any(path, var)
+def reduce_any(path, var, cella=None):
+    with A._nc_lock:    # netCDF4 / HDF5 are not thread-safe (segfault with parallel readers)
+        return _reduce_any(path, var, cella)
 
 
-def _reduce_any(path, var):
+def _reduce_any(path, var, cella):
     with netCDF4.Dataset(path) as ds:
         v = ds.variables[var]
         scalar = v.dimensions == ("time",)
         if not scalar:
-            return _reduce_field(path, var)
+            return _reduce_field(path, var, cella)
         attrs = {k: str(ds.getncattr(k)) for k in A.ATTR_KEYS if k in ds.ncattrs()}
         t = ds.variables["time"]
         units, cal = t.units, getattr(t, "calendar", "standard")

@@ -10,6 +10,9 @@ Usage: python -I scripts/weekly/check.py <logdir>
 import io, json, pathlib, subprocess, sys
 import pandas as pd
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))  # -I drops the script dir
+import sensitivity  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "outputs"
 # Models with a documented exception to the cos(lat) weighting check (METHODS §1.1)
@@ -46,6 +49,8 @@ def main(logdir):
         if scan[k]:
             reasons.append(f"{len(scan[k])} {label}: " + "; ".join(map(str, scan[k][:5]))
                            + (" ..." if len(scan[k]) > 5 else ""))
+
+    reasons += sensitivity.unlisted()   # repeats every week until the model is listed
 
     # 2. Acquisition complete, with no new stale-checksum or unapproved TLS exceptions
     m = pd.read_csv(ROOT / "inventory" / "manifest_latest.csv")

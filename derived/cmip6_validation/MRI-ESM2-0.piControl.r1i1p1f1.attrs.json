@@ -1,0 +1,19 @@
+{
+ "branch_time_in_parent": "365243.0",
+ "branch_time_in_child": "0.0",
+ "parent_variant_label": "r1i1p1f1",
+ "parent_time_units": "days since 1850-01-01",
+ "parent_experiment_id": "piControl-spinup",
+ "version_id": "v20190222",
+ "tracking_id": "hdl:21.14100/60ed355a-9500-46dc-947f-b216e7ad5786",
+ "time_units": "days since 1850-01-16 00:00:00.000000",
+ "time_units_tas": "days since 1850-01-16 00:00:00.000000",
+ "calendar": "360_day",
+ "zstore_tas": "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/piControl/r1i1p1f1/Amon/tas/gn/v20190222/",
+ "time_units_rsdt": "days since 1850-01-16 00:00:00.000000",
+ "zstore_rsdt": "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/piControl/r1i1p1f1/Amon/rsdt/gn/v20190222/",
+ "time_units_rsut": "days since 1850-01-16 00:00:00.000000",
+ "zstore_rsut": "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/piControl/r1i1p1f1/Amon/rsut/gn/v20190222/",
+ "time_units_rlut": "days since 1850-01-16 00:00:00.000000",
+ "zstore_rlut": "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/piControl/r1i1p1f1/Amon/rlut/gn/v20190222/"
+}

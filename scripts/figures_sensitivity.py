@@ -23,7 +23,8 @@ OUT, FIG, GDIR = ROOT / "outputs", ROOT / "figures", ROOT / "derived" / "gregory
 LINEAGE = {"CanESM6-0-MR": ("CanESM5", "r1i1p1f1"), "CanESM5-1": ("CanESM5", "r1i1p2f1"),
            "UKESM1-3-LL": ("UKESM1-0-LL", "r1i1p1f2"), "UKCM2-0-LL": ("HadGEM3-GC31-LL", "r1i1p1f3"),
            "UKCM2a-0-HH": ("HadGEM3-GC31-MM", "r1i1p1f3"), "ACCESS-ESM1-6": ("ACCESS-ESM1-5", "r1i1p1f1"),
-           "FGOALS-g3-5": ("FGOALS-g3", "r1i1p1f1")}
+           "FGOALS-g3-5": ("FGOALS-g3", "r1i1p1f1"),
+           "MRI-ESM3-4": ("MRI-ESM2-0", "r1i1p1f1")}
 AR6 = {"ECS": (3.0, (2.5, 4.0), (2.0, 5.0)), "TCR": (1.8, (1.4, 2.2), (1.2, 2.4))}
 C7 = S.SLOTS[0]
 C6 = "#8d8c86"
@@ -37,7 +38,7 @@ def pairs():
     ref = ref[~ref.copy_of_other_model].set_index("model")
     rows = []
     for _, r in c7.iterrows():
-        pm, pmem = LINEAGE[r.model]
+        pm, pmem = LINEAGE.get(r.model, ("", ""))   # "" = no clear predecessor
         p = c6[(c6.model == pm) & (c6.member == pmem)]
         p = p.iloc[0] if len(p) else None
         rows.append({"model": r.model, "member": r.member, "ECS": r.ECS_rm21, "ECS_p05": r.ECS_p05_rm21,
@@ -45,13 +46,13 @@ def pairs():
                      "F2x": r.F2x_rm21, "lambda": r.lambda_rm21, "ECS_21_150": r.ECS_21_150_rm21,
                      "predecessor": pm, "pred_member": pmem,
                      # same-code value where the predecessor was recomputed, else the published one
-                     "pred_ECS": p.ECS_rm21 if p is not None else ref.loc[pm, "ECS150"],
+                     "pred_ECS": p.ECS_rm21 if p is not None else ref.loc[pm, "ECS150"] if pm else np.nan,
                      "pred_ECS_p05": p.ECS_p05_rm21 if p is not None else np.nan,
                      "pred_ECS_p95": p.ECS_p95_rm21 if p is not None else np.nan,
-                     "pred_TCR": p.TCR_linear if p is not None else ref.loc[pm, "TCR"],
+                     "pred_TCR": p.TCR_linear if p is not None else ref.loc[pm, "TCR"] if pm else np.nan,
                      "pred_F2x": p.F2x_rm21 if p is not None else np.nan,
                      "pred_lambda": p.lambda_rm21 if p is not None else np.nan,
-                     "pred_source": "recomputed" if p is not None else "H22 published"})
+                     "pred_source": "recomputed" if p is not None else "H22 published" if pm else "none"})
     df = pd.DataFrame(rows)
     df["dECS"] = df.ECS - df.pred_ECS
     df["dTCR"] = df.TCR - df.pred_TCR
@@ -63,6 +64,7 @@ def pairs():
         return np.where(np.isfinite(lo_old) & np.isfinite(hi_old), out, "untested")
     df["ECS_change"] = change(df.ECS_p05, df.ECS_p95, df.pred_ECS_p05, df.pred_ECS_p95)
     df["ECS_change_single_range"] = change(df.ECS_p05, df.ECS_p95, df.pred_ECS, df.pred_ECS)
+    df.loc[df.predecessor == "", ["ECS_change", "ECS_change_single_range"]] = "no predecessor"
     df.to_csv(OUT / "lineage_pairs.csv", index=False)
     return df, ref
 
@@ -88,7 +90,7 @@ def fig04(df, ref):
         for y, (_, r) in enumerate(df.iterrows()):
             pv, v = r[f"pred_{key}"], r[key]
             if not np.isfinite(v):
-                ax.text(pv + 0.06, y, "no CMIP7 1pctCO2 run yet", fontsize=6, va="center", color=S.INK2, zorder=4,
+                ax.text(pv + 0.06 if np.isfinite(pv) else np.mean(AR6[key][1]), y, "no CMIP7 1pctCO2 run yet", fontsize=6, va="center", color=S.INK2, zorder=4,
                         bbox=dict(boxstyle="square,pad=0.15", fc="white", ec="none", alpha=0.9))
             if np.isfinite(pv) and abs(v - pv) > 0.15:   # shorter arrows vanish under the markers
               ax.annotate("", xy=(v, y), xytext=(pv, y), zorder=3,
@@ -102,11 +104,12 @@ def fig04(df, ref):
             ax.text(v, y + 0.3, f"{v:.2f}", fontsize=6, ha="center", va="bottom", color=S.OBS, zorder=6)
         ax.set_xlabel(f"{key} (°C)")
         ax.grid(axis="y", visible=False)
-    ylabels = [f"{r.model}\n← {r.predecessor}" for _, r in df.iterrows()] + [f"CMIP6 (n={n6['ECS']}/{n6['TCR']})"]
+    ylabels = [f"{r.model}\n" + (f"← {r.predecessor}" if r.predecessor else "(no clear predecessor)") for _, r in df.iterrows()] + [f"CMIP6 (n={n6['ECS']}/{n6['TCR']})"]
     axs[0].set_yticks(list(range(len(df))) + [len(df) + 0.9], ylabels, fontsize=6.5)
     axs[0].set_ylim(-0.7, len(df) + 1.5)
     axs[0].set_xlim(1.5, 6.2)
     axs[1].set_xlim(1.0, 3.1)
+    n_pair = int((df.predecessor != "").sum())
     nb = int((df.ECS_change == "lower").sum())
     nb1 = int((df.ECS_change_single_range == "lower").sum())
     nun = int((df.ECS_change == "untested").sum())
@@ -120,7 +123,7 @@ def fig04(df, ref):
                Line2D([], [], color=S.INK2, lw=0.8, ls=(0, (2, 2)), label="AR6 best estimate")]
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.1))
     fig.tight_layout(rect=(0, 0.03, 1, 0.80))
-    S.titles(fig, f"{nb} of {len(df)} CMIP7 models so far have lower ECS than their CMIP6 predecessor",
+    S.titles(fig, f"{nb} of {n_pair} CMIP7 models with a CMIP6 predecessor have lower ECS than it",
              f"But {above_lik} of {len(df)} remain above the AR6 likely ECS range (2.5–4 °C) and {above_vl} above the "
              f"very likely range (2–5 °C).\nECS: Gregory regression, 150 yr abrupt-4xCO2. TCR: 1pctCO2 years 61–80. "
              f"Lower = 5–95% regression ranges do not overlap ({nb1} if only the\npredecessor's central value must "
@@ -131,7 +134,12 @@ def fig04(df, ref):
 
 def fig05(df):
     df = df.sort_values("ECS", ascending=False)
-    fig, axs = plt.subplots(2, 3, figsize=(S.WIDTH, 118 * S.MM), sharex=True, sharey=True)
+    nrows = int(np.ceil(len(df) / 3))
+    fig, axs = plt.subplots(nrows, 3, figsize=(S.WIDTH, 59 * nrows * S.MM), sharex=True, sharey=True)
+    for i, ax in enumerate(axs.flat[len(df):], len(df)):
+        ax.set_visible(False)
+        axs.flat[i - 3].xaxis.set_tick_params(labelbottom=True)
+        axs.flat[i - 3].set_xlabel("ΔT (°C)")
     for ax, (_, r) in zip(axs.flat, df.iterrows()):
         for model, mem, c, mfc, lab in [(r.predecessor, r.pred_member, C6, "none", r.predecessor),
                                         (r.model, r.member, C7, C7, r.model)]:
@@ -145,7 +153,8 @@ def fig05(df):
             ax.plot(x, a + b * x, color=c, lw=1.1, zorder=4)
         ax.axhline(0, color=S.INK2, lw=0.5)
         ax.set_title(r.model, loc="left", fontweight="bold", pad=3)
-        ax.text(0.97, 0.95, f"ECS {r.ECS:.2f} °C\n{r.predecessor}: " + (f"{r.pred_ECS:.2f} °C" if np.isfinite(r.pred_ECS) else "n/a"), transform=ax.transAxes,
+        ax.text(0.97, 0.95, f"ECS {r.ECS:.2f} °C\n" + (f"{r.predecessor}: " + (f"{r.pred_ECS:.2f} °C" if np.isfinite(r.pred_ECS) else "n/a")
+                                             if r.predecessor else "no clear predecessor"), transform=ax.transAxes,
                 ha="right", va="top", fontsize=6.3, color=S.INK2, linespacing=1.4)
         ax.set_xlim(0, 12.5)
         ax.set_ylim(-1.5, 9.5)

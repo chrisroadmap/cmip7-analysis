@@ -66,7 +66,8 @@ def grid_dirs(source, exp, member, var):
 
 def _unstructured(k):
     f = ATTRS / f"{k}.json"
-    return f.exists() and json.loads(f.read_text()).get("weight_kind") == "polygon_area"
+    a = json.loads(f.read_text()) if f.exists() else {}
+    return a.get("grid_type") == "unstructured" or a.get("weight_kind") == "polygon_area"
 
 
 def dskey(source, exp, member, var):

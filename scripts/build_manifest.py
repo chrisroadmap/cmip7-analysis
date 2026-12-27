@@ -2,6 +2,7 @@
 datasets used in this assessment, from the ESGF CMIP7 STAC indexes.
 
 Output: inventory/manifest_<YYYY-MM-DD>.csv and inventory/manifest_latest.csv
+        inventory/areacella_latest.csv (cell areas, used as global-mean weights)
 """
 import datetime, json, pathlib
 import pandas as pd
@@ -24,10 +25,9 @@ KEYF = ["drs_specs", "project", "activity_id", "institution_id", "source_id", "e
         "variant_label", "region", "frequency", "variable_id", "branding", "grid_label"]
 
 
-def query(variable, branding, exps):
+def query(**search):
     cat = ESGFCatalog()
-    cat.search(project="CMIP7", variable_id=variable, frequency="mon", region="glb",
-               experiment_id=exps, variable_branding_suffix=branding)
+    cat.search(project="CMIP7", **search)
     rows = []
     for i in cat._get_file_info(quiet=True):
         urls = sorted(set(i.get("HTTPServer", [])))
@@ -40,13 +40,21 @@ def query(variable, branding, exps):
     return pd.DataFrame(rows)
 
 
-if __name__ == "__main__":
-    df = pd.concat([query("tas", "tavg-h2m-hxy-u", EXPS),
-                    query(["rsdt", "rsut", "rlut"], "tavg-u-hxy-u", EXPS)], ignore_index=True)
-    # Keep only the latest version of each dataset
+def latest_only(df):
+    """Keep only the latest version of each dataset."""
     df["dskey"] = df[KEYF].agg(".".join, axis=1)
     latest = df.groupby("dskey").version.transform("max")
-    df = df[df.version == latest].drop_duplicates(["dskey", "filename"]).sort_values(["dskey", "filename"])
+    return df[df.version == latest].drop_duplicates(["dskey", "filename"]).sort_values(["dskey", "filename"])
+
+
+if __name__ == "__main__":
+    monthly = dict(frequency="mon", region="glb", experiment_id=EXPS)
+    df = latest_only(pd.concat([
+        query(variable_id="tas", variable_branding_suffix="tavg-h2m-hxy-u", **monthly),
+        query(variable_id=["rsdt", "rsut", "rlut"], variable_branding_suffix="tavg-u-hxy-u", **monthly)],
+        ignore_index=True))
+    # Cell areas, any experiment (acquire_global_means.py matches on source_id and grid_label)
+    latest_only(query(variable_id="areacella")).to_csv(INV / "areacella_latest.csv", index=False)
     today = datetime.date.today().isoformat()
     df.to_csv(INV / f"manifest_{today}.csv", index=False)
     df.to_csv(INV / "manifest_latest.csv", index=False)
