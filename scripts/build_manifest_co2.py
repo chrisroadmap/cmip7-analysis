@@ -13,7 +13,7 @@ Output: inventory/manifest_co2_<YYYY-MM-DD>.csv and inventory/manifest_co2_lates
 import datetime, pathlib, sys
 import pandas as pd
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I drops the script dir
-import build_manifest as B  # noqa: E402  (query() and KEYF; main is guarded)
+import build_manifest as B  # noqa: E402  (query(), latest_only() and INV; main is guarded)
 
 ESM_EXPS = ["esm-hist", "esm-piControl", "esm-scen7-h", "esm-scen7-hl", "esm-scen7-m", "esm-scen7-ml",
             "esm-scen7-l", "esm-scen7-vl", "esm-scen7-ln"]
@@ -21,10 +21,10 @@ ESM_EXPS += [e + "-ext" for e in ESM_EXPS if "scen7" in e]
 QUERIES = [("co2", "tavg-h2m-hxy-u"), ("co2mass", "tavg-u-hm-u")]
 
 if __name__ == "__main__":
-    df = pd.concat([B.query(v, b, ESM_EXPS) for v, b in QUERIES], ignore_index=True)
-    df["dskey"] = df[B.KEYF].agg(".".join, axis=1)
-    latest = df.groupby("dskey").version.transform("max")
-    df = df[df.version == latest].drop_duplicates(["dskey", "filename"]).sort_values(["dskey", "filename"])
+    df = B.latest_only(pd.concat([
+        B.query(variable_id=v, variable_branding_suffix=b, frequency="mon", region="glb",
+                experiment_id=ESM_EXPS)
+        for v, b in QUERIES], ignore_index=True))
     today = datetime.date.today().isoformat()
     df.to_csv(B.INV / f"manifest_co2_{today}.csv", index=False)
     df.to_csv(B.INV / "manifest_co2_latest.csv", index=False)

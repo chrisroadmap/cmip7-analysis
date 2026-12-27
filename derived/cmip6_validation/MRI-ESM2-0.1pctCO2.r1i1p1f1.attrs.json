@@ -1,0 +1,13 @@
+{
+ "branch_time_in_parent": "0.0",
+ "branch_time_in_child": "0.0",
+ "parent_variant_label": "r1i1p1f1",
+ "parent_time_units": "days since 1850-01-01",
+ "parent_experiment_id": "piControl",
+ "version_id": "v20190308",
+ "tracking_id": "hdl:21.14100/bd29e44f-e7b8-4547-8ebc-09c4f981e259",
+ "time_units": "days since 1850-01-01",
+ "time_units_tas": "days since 1850-01-01",
+ "calendar": "proleptic_gregorian",
+ "zstore_tas": "gs://cmip6/CMIP6/CMIP/MRI/MRI-ESM2-0/1pctCO2/r1i1p1f1/Amon/tas/gn/v20190308/"
+}

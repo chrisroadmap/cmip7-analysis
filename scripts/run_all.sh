@@ -2,28 +2,31 @@
 # Run the whole pipeline (README "Pipeline" table) in this clone, in order, stopping at the first failure.
 # No git operations: review and commit the results yourself.
 #
-# Usage: scripts/run_all.sh [--no-download] [--with-cmip6] [--accept-stale] [--insecure-host HOST]...
+# Usage: scripts/run_all.sh [--no-download] [--with-cmip6] [--accept-stale] [--insecure-host HOST]... [--force]
 #   --no-download   skip steps 1-2 and the CO2 manifest/acquisition (rerun from the committed derived files)
 #   --with-cmip6    also run the CMIP6 steps (3, 5b, sensitivity.py cmip6); step 3 reads from Pangeo
 #   --accept-stale, --insecure-host HOST   passed through to acquire_global_means.py
+#   --force         recompute every global mean from a fresh download (all data, including CO2)
 # Logs: logs/run_all_<timestamp>/<step>.txt
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 VENV=.venv   # step 3 switches to .venv-acq (zarr v2), as the README says
-DOWNLOAD=1 CMIP6=0 ACQ_ARGS=()
+DOWNLOAD=1 CMIP6=0 ACQ_ARGS=() FORCE=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-download) DOWNLOAD=0 ;;
     --with-cmip6) CMIP6=1 ;;
+    --force) FORCE=(--force) ;;
     --accept-stale) ACQ_ARGS+=("$1") ;;
     --insecure-host) ACQ_ARGS+=("$1" "${2:?--insecure-host needs a host}"); shift ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
 done
 
+[ $DOWNLOAD -eq 1 ] || [ ${#FORCE[@]} -eq 0 ] || { echo "--force needs downloading; drop --no-download" >&2; exit 2; }
 [ -x .venv/bin/python ] || { echo "no .venv (see README, Pipeline)" >&2; exit 2; }
 [ $CMIP6 -eq 0 ] || [ -x .venv-acq/bin/python ] || { echo "--with-cmip6 needs .venv-acq (see README, Pipeline)" >&2; exit 2; }
 
@@ -46,7 +49,8 @@ if [ $DOWNLOAD -eq 1 ]; then
   fi
   # Acquisition is resumable; a second pass retries transient failures
   for pass in 1 2; do
-    step 02_acquire_$pass acquire_global_means.py ${ACQ_ARGS[@]+"${ACQ_ARGS[@]}"}
+    f=(); [ $pass -eq 1 ] && f=(${FORCE[@]+"${FORCE[@]}"})   # pass 2 resumes what pass 1 queued
+    step 02_acquire_$pass acquire_global_means.py ${ACQ_ARGS[@]+"${ACQ_ARGS[@]}"} ${f[@]+"${f[@]}"}
     "$VENV/bin/python" -I scripts/status.py | tee "$LOG/02_status.txt" | grep -q "all complete" && break
   done
   grep -q "all complete" "$LOG/02_status.txt" || { echo "WARNING: some manifest files are still missing:"; cat "$LOG/02_status.txt"; }
@@ -66,7 +70,7 @@ step 05c_eei eei.py
 step 05d_projection projection_diagnostics.py
 if [ $DOWNLOAD -eq 1 ]; then
   step 05f_manifest_co2 build_manifest_co2.py
-  step 05f_acquire_co2 acquire_co2.py
+  step 05f_acquire_co2 acquire_co2.py ${FORCE[@]+"${FORCE[@]}"}
 fi
 step 05f_export_co2 export_co2.py
 step 05e_anomalies export_anomalies.py   # after 5f: esm-* files take their co2 column from it
@@ -79,3 +83,4 @@ step 07_dataset_table dataset_table.py
 step 08_report build_report.py
 
 echo "=== $(date '+%T') done; logs in $LOG. Update the numbers in README.md and METHODS.md if they changed."
+grep '^ACTION NEEDED' "$LOG/04_sensitivity_cmip7.txt" || true   # models missing from the ECS/TCR table

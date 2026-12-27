@@ -28,12 +28,14 @@ METHODS = ["rm21", "linear", "mean"]
 CMIP6 = [("CanESM5", "r1i1p1f1", "r1i1p1f1"), ("UKESM1-0-LL", "r1i1p1f2", "r1i1p1f2"),
          ("ACCESS-ESM1-5", "r1i1p1f1", "r1i1p1f1"), ("CanESM5", "r1i1p2f1", "r1i1p2f1"),
          ("HadGEM3-GC31-LL", "r1i1p1f3", "r1i1p1f1"), ("HadGEM3-GC31-MM", "r1i1p1f3", "r1i1p1f1"),
-         ("CNRM-ESM2-1", "r1i1p1f2", "r1i1p1f2"), ("FGOALS-g3", "r1i1p1f1", "r1i1p1f1")]
+         ("CNRM-ESM2-1", "r1i1p1f2", "r1i1p1f2"), ("FGOALS-g3", "r1i1p1f1", "r1i1p1f1"),
+         ("MRI-ESM2-0", "r1i1p1f1", "r1i1p1f1")]
 VALIDATION = {("CanESM5", "r1i1p1f1"), ("UKESM1-0-LL", "r1i1p1f2"), ("ACCESS-ESM1-5", "r1i1p1f1")}
 CMIP7 = [("CanESM6-0-MR", "r1i1p1f1", "r1i1p1f1"), ("CanESM5-1", "r1i1p2f1", "r1i1p2f1"),
          ("UKESM1-3-LL", "r1i1p1f1", "r1i1p1f1"), ("UKCM2-0-LL", "r1i1p1f1", "r1i1p1f1"),
          ("UKCM2a-0-HH", "r1i1p1f1", "r1i1p1f1"), ("ACCESS-ESM1-6", "r1i1p1f1", "r1i1p1f1"),
-         ("FGOALS-g3-5", "r1i1p1f1", "r1i1p1f1")]
+         ("FGOALS-g3-5", "r1i1p1f1", "r1i1p1f1"),
+         ("MRI-ESM3-4", "r1i1p1f1", "r1i1p1f1")]
 
 
 def net(load, *args):
@@ -99,6 +101,33 @@ def run(model, mem, pmem, load):
     return r
 
 
+def unlisted():
+    """One message per CMIP7 model that has the data for ECS and/or TCR but is not in CMIP7."""
+    def has(model, exp, mem, variables):
+        try:
+            for v in variables:
+                L.dskey(model, exp, mem, v)
+        except FileNotFoundError:
+            return False
+        return True
+
+    found = []
+    idealised = L.models_cmip7(("abrupt-4xCO2", "1pctCO2"))
+    for model in sorted(idealised - {m for m, _, _ in CMIP7}):
+        can = []
+        for metric, exp, variables in (("ECS", "abrupt-4xCO2", ("tas", "rsdt", "rsut", "rlut")),
+                                       ("TCR", "1pctCO2", ("tas",))):
+            runs = [m for m in L.members_cmip7(model, exp) if has(model, exp, m, variables)]
+            controls = [m for m in L.members_cmip7(model, "piControl") if has(model, "piControl", m, variables)]
+            if runs and controls:
+                can.append(f"{metric} (run {', '.join(runs)}; piControl {', '.join(controls)})")
+        if can:
+            found.append(f"{model}: can compute {' and '.join(can)}. To include it, add it to CMIP7 in "
+                         "scripts/sensitivity.py, and to LINEAGE in scripts/figures_sensitivity.py if it has a "
+                         "clear CMIP6 predecessor.")
+    return found
+
+
 def zelinka_json():
     """Zelinka et al. (2020) v2.2 table. The source repo has no licence file, so it is fetched by tag, not vendored."""
     f = L.ROOT / "reference" / "zelinka" / "cmip56_forcing_feedback_ecs.json"
@@ -150,6 +179,9 @@ def main(mode):
         df.to_csv(OUT / "cmip7_sensitivity.csv", index=False)
     with pd.option_context("display.width", 250, "display.max_columns", 50, "display.max_rows", 200):
         print(df.round(3).T.to_string())
+    if mode == "cmip7":
+        for msg in unlisted():
+            print("ACTION NEEDED:", msg)
 
 
 if __name__ == "__main__":

@@ -98,7 +98,11 @@ def main(logdir):
         "files_removed": [list(k) for k in files_removed], "checksum_changed": checksum_changed,
         "deck_coverage": deck, "deck_coverage_warnings": deck_warnings,
     }
-    res["changed"] = bool(len(added) or len(removed) or reversioned or files_added or files_removed or checksum_changed)
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))   # -I drops the script dirs
+    from acquire_global_means import areacella_arrivals
+    res["areacella_arrivals"] = areacella_arrivals()
+    res["changed"] = bool(len(added) or len(removed) or reversioned or files_added or files_removed or checksum_changed
+                          or res["areacella_arrivals"])
     (logdir / "scan.json").write_text(json.dumps(res, indent=1, default=str))
     # acquire_global_means.py skips files whose reduced CSV exists and writes derived/attrs/<dskey>.json
     # only when it is missing (dskey has no version). So: a new dataset version or a withdrawn dataset

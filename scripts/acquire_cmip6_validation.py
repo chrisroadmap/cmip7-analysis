@@ -26,7 +26,8 @@ CAT = "https://storage.googleapis.com/cmip6/pangeo-cmip6.csv"
 RUNS = [("CanESM5", "r1i1p1f1", "r1i1p1f1"), ("UKESM1-0-LL", "r1i1p1f2", "r1i1p1f2"),
         ("ACCESS-ESM1-5", "r1i1p1f1", "r1i1p1f1"), ("CanESM5", "r1i1p2f1", "r1i1p2f1"),
         ("HadGEM3-GC31-LL", "r1i1p1f3", "r1i1p1f1"), ("HadGEM3-GC31-MM", "r1i1p1f3", "r1i1p1f1"),
-        ("CNRM-ESM2-1", "r1i1p1f2", "r1i1p1f2"), ("FGOALS-g3", "r1i1p1f1", "r1i1p1f1")]
+        ("CNRM-ESM2-1", "r1i1p1f2", "r1i1p1f2"), ("FGOALS-g3", "r1i1p1f1", "r1i1p1f1"),
+        ("MRI-ESM2-0", "r1i1p1f1", "r1i1p1f1")]
 EXPS = {"abrupt-4xCO2": ["tas", "rsdt", "rsut", "rlut"], "piControl": ["tas", "rsdt", "rsut", "rlut"],
         "1pctCO2": ["tas"]}
 KEEP = ["branch_time_in_parent", "branch_time_in_child", "parent_variant_label", "parent_time_units",

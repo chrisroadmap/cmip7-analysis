@@ -44,12 +44,18 @@ is ongoing daily; every number here is specific to that snapshot and will change
   CAS node `esg-earthlab.iap.ac.cn`, whose certificate expired on 2026-11-22). Files fetched that way
   must match the index sha256 exactly (the stale-index exception does not apply to them). No file in
   this snapshot was fetched that way: every FGOALS-g3-5 attribute file records `checksum_status: sha256-ok`.
-- Area weights: exact spherical band areas from `lat_bnds`, |sin φ₂ − sin φ₁|, for rectilinear lon-lat
+- Area weights: the model's `areacella` (matched on `source_id` and `grid_label`, listed in
+  `inventory/areacella_latest.csv`) for every dataset first reduced after 2026-12-27; the dataset's
+  `derived/attrs` then records `weight_kind = areacella`. Without `areacella` the fallback below is used
+  (`areacella = unavailable`), and the dataset is recomputed once the index has it. Datasets reduced
+  earlier (no `areacella` entry in their attributes) keep the fallback weights, also for files added later,
+  until `scripts/run_all.sh --force` (or `acquire_global_means.py --force`) recomputes everything.
+  Fallback: exact spherical band areas from `lat_bnds`, |sin φ₂ − sin φ₁|, for rectilinear lon-lat
   grids with bounds (every model). IPSL-CM7A also publishes each historical and 1pctCO2 variable on its
   native icosahedral grid, g243 (36,002 cells, dims `time, cell`, with cell-vertex coordinates). For such
   files the weights are cell areas on the sphere, from triangles (centre, vertex k, vertex k+1) with the
   Van Oosterom & Strackee (1983) solid-angle formula; the run is refused unless the areas sum to 4π to
-  within 10⁻⁶ (relative); for g243 they do to machine precision. When a run is published on both kinds of
+  within 10⁻³ (relative); for g243 they do to machine precision. When a run is published on both kinds of
   grid, the lon-lat one is used (`cmiplib.dskey`), as for every other model, and `outputs/grid_check.csv`
   compares the two: IPSL-CM7A g245 (135 × 270) and g243 monthly global means agree to ≤ 2.5 × 10⁻⁷ K for
   `tas` and ≤ 2.1 × 10⁻⁷ W m⁻² for the radiation terms. Check vs cos(lat) on the first time step of every lon-lat file:
@@ -58,7 +64,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
   GAMIL grid has unevenly spaced latitudes (2.0° in the tropics to 5.2° near the poles), so
   centre-point cos(lat) weights are wrong for it. Its bounds are contiguous, span ±90° and give band
   weights summing to 2; cos(lat) × Δlat weights agree with the bounds weights to 0.04 K (historical
-  r1, first month). `areacella` not used.
+  r1, first month).
 - Holdings snapshot (members with `tas_tavg-h2m-hxy-u`, i.e. what was acquired; the raw inventory
   `inventory/cmip7_mon_member_counts.csv` also counts `tmaxavg`/`tminavg`/`tmax` brandings, which are
   monthly means of daily extremes and are **not** used):
@@ -383,8 +389,10 @@ in this manifest (2022–2100).
 Place each CMIP7 ECS/TCR on the CMIP6 distribution (H22), with AR6 assessed ranges. Lineage
 predecessors present in the CMIP6 table are marked for context (CanESM5 → CanESM5-1, CanESM6-0-MR;
 UKESM1-0-LL → UKESM1-3-LL; HadGEM3-GC31-LL/MM → UKCM2-0-LL / UKCM2a-0-HH; ACCESS-ESM1-5 → ACCESS-ESM1-6;
-CNRM-ESM2-1 → CNRM-ESM2-1e; FGOALS-g3 → FGOALS-g3-5). With ≤ 7 CMIP7 models, no inferential test of a CMIP6→CMIP7 shift is
+CNRM-ESM2-1 → CNRM-ESM2-1e; FGOALS-g3 → FGOALS-g3-5; MRI-ESM2-0 → MRI-ESM3-4). With ≤ 8 CMIP7 models, no inferential test of a CMIP6→CMIP7 shift is
 attempted.
+- A CMIP7 model with no clear predecessor (not listed in `LINEAGE`) is still shown with its ECS and TCR,
+  without a comparison, and is left out of the predecessor counts.
 - Pairings are our judgement by model family, not an official lineage. The least certain is
   UKCM2a-0-HH ← HadGEM3-GC31-MM: HH is the high-resolution configuration, but CMIP6 HadGEM3-GC31-HH has
   no abrupt-4xCO2, so MM is the nearest relative with an ECS. CanESM6-0-MR is a substantially new model
@@ -521,20 +529,18 @@ also shows models that have no `esm-scen7` run yet; the CSV covers only the join
 
 ### 2.12 Unstructured-grid models (`scripts/acquire_global_means.py`)
 
-AWI-ESM3-4-2-veg-HR and IPSL-CM7A publish on unstructured grids (one `cell` dimension; `latitude`, `longitude`,
-`vertices_latitude`, `vertices_longitude`; no `lat`/`lon` axes and no `areacella` in the manifest). Global means use
-cell areas computed from the vertex polygons: each cell is fanned into triangles from its normalised vertex mean and
-summed with the Van Oosterom-Strackee solid-angle formula (repeated padding vertices add zero). The file is rejected
-unless the cell areas sum to the sphere (4π) within 0.1% (observed: AWI 0.99998, IPSL 1.00000). The weighting is recorded
-as `weight_kind = polygon_area` in `derived/attrs`. This is a provisional method: if the modelling centres publish
-regular-grid (`lat`/`lon`) or `areacella` versions of these fields, switch to them and re-reduce. At this snapshot the
-radiation fields of these models are acquired but no ECS/TCR is computed, because AWI has no `tas` and neither model
-has a `piControl` or `abrupt-4xCO2` in the index.
+AWI-ESM3-4-2-veg-HR (radiation, `g122`) and IPSL-CM7A (`g243`) publish on unstructured grids (one `cell`
+dimension; `latitude`, `longitude`, `vertices_latitude`, `vertices_longitude`). The weights are `areacella` where
+available (§1.1). The fallback is cell areas computed from the vertex polygons: each cell is fanned into triangles
+from its centre and summed with the Van Oosterom-Strackee solid-angle formula (repeated padding vertices add zero).
+The file is rejected unless these areas sum to the sphere (4π) within 0.1% (observed: AWI 0.99998, IPSL 1.00000).
+The AWI `g122` datasets reduced before 2026-12-27 use polygon areas. For one `rlut` file (12 months), `areacella`
+weights give a mean lower by 0.0012–0.0016 W m⁻². AWI `tas` is on a regular lon-lat grid (`g129`).
 
 IPSL-CM7A also publishes a regular lon-lat copy of each field (grid `g245`, alongside the native unstructured `g243`).
 Where a dataset exists on both, `cmiplib.dskey` uses the `g245` copy (weights from `lat_bnds`). For the historical `tas`,
 `rsdt`, `rsut` and `rlut` the two reductions agree to better than 3e-7 in native units (every monthly value, historical and 1pctCO2), which validates the polygon-area method
-on a real grid. AWI-ESM3-4-2-veg-HR only has the unstructured grid (`g122`).
+on a real grid.
 
 ## 4. Citation / data availability (CMIP7 requirements)
 No CMIP7 DOIs had been minted as of the guidance page (2026-09-23). Datasets are cited by DRS id and

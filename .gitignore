@@ -14,3 +14,5 @@ outputs/*stdout.txt
 reference/zelinka/
 # scripts/run_all.sh step logs
 logs/
+derived/recompute/
+derived/co2/recompute/
