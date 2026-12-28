@@ -12,6 +12,7 @@ import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+import cmiplib as L  # noqa: E402
 import figstyle as S  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
@@ -182,13 +183,17 @@ def fig03(obs, pm):
     """One panel per model; colour = scenario, line style = concentration vs emissions driven."""
     scen = [("vl", "Very low (vl)"), ("hl", "High-to-low (hl)"), ("m", "Medium (m)"), ("h", "High (h)")]
     tracks = [("scen7", "Conc.", "-"), ("esm-scen7", "Emis.", (0, (3, 1.5)))]
-    mods = [m for m in MODELS if any(load(m, f"{t}-{s}") is not None for t, _, _ in tracks for s, _ in scen)]
+    polmip = [(k, p + e, ls) for p, ls in (("", "-"), ("esm-", (0, (3, 1.5))))
+              for k, e in (("ssp2com", "SSP2-com-CMIP7"), ("vlcf", "vl-cf"))]
+    mods = [m for m in MODELS if any(load(m, f"{t}-{s}") is not None for t, _, _ in tracks for s, _ in scen)
+            or any(load(m, e) is not None for _, e, _ in polmip)]
     nr = -(-len(mods) // 3)
     fig, axs = plt.subplots(nr, 3, figsize=(S.WIDTH, (22 + 40 * nr) * S.MM), sharex=True, sharey=True,
                             squeeze=False)
     ends = [load(m, f"{t}-{s}").index.max() for m in mods for t, _, _ in tracks for s, _ in scen
             if load(m, f"{t}-{s}") is not None]
     xmax = max(2100, int(max(ends)))
+    shown = set()
     for ax in axs.flat[len(mods):]:
         ax.set_visible(False)
     for ax in axs[-2, len(mods) - 3 * (nr - 1):] if nr > 1 and len(mods) % 3 else []:
@@ -208,6 +213,18 @@ def fig03(obs, pm):
                 ns.append(f"{s} {d.shape[1]}")
             if ns:
                 lines.append(f"{tl}: " + ", ".join(ns))
+        ns = []
+        for k, e, ls in polmip:
+            d = load(m, e)
+            if d is None:
+                continue
+            d = d.loc[L.first_year(e):]   # the historical part is already drawn by the other scenarios
+            ax.fill_between(d.index, d.min(axis=1), d.max(axis=1), color=S.SCEN_COLOR[k], alpha=0.14, lw=0)
+            ax.plot(d.index, d.mean(axis=1), color=S.SCEN_COLOR[k], lw=1.1, ls=ls)
+            ns.append(f"{e.removesuffix('-CMIP7')} {d.shape[1]}")
+            shown.add((k, e))
+        if ns:
+            lines.append("PolMIP: " + ", ".join(ns))
         ax.set_title(m, loc="left", fontweight="bold", pad=3)
         ax.text(0.03, 0.95, "Members\n" + "\n".join(lines), transform=ax.transAxes, va="top", fontsize=6,
                 color=S.INK2, linespacing=1.4)
@@ -219,7 +236,9 @@ def fig03(obs, pm):
     for ax in axs[:, 0]:
         ax.set_ylabel("°C vs 1850–1900")
     handles = [Line2D([], [], color=S.SCEN_COLOR[s], lw=1.6, label=f"scen7-{s}: {lab}") for s, lab in scen]
-    handles += [Line2D([], [], color="#777", lw=1.2, label="Concentration-driven (scen7-*)"),
+    handles += [Line2D([], [], color=S.SCEN_COLOR[k], lw=1.6, label=f"PolMIP {e.removeprefix('esm-')}")
+                for k, e, _ in polmip[:2] if any(key == k for key, _ in shown)]
+    handles += [Line2D([], [], color="#777", lw=1.2, label="Concentration-driven (solid)"),
                 Line2D([], [], color="#777", lw=1.2, ls=(0, (3, 1.5)), label="Emissions-driven (esm-scen7-*)"),
                 Patch(color="#999", alpha=0.35, label="Member range"),
                 Line2D([], [], color=S.OBS, lw=1.2, label="GSAT ensemble median")]
@@ -236,7 +255,7 @@ def fig03(obs, pm):
         fig.tight_layout(rect=(0, 0.02, 1, 0.9))
     S.titles(fig, "CMIP7 projections published so far",
              "Ensemble-mean tas (line) and member range (shading), °C relative to 1850–1900, by ScenarioMIP "
-             "CMIP7 scenario.\nPanel text: number of members per scenario.", gap=0.04)
+             "CMIP7 and PolMIP scenario.\nPanel text: number of members per scenario.", gap=0.04)
     S.save(fig, FIG / "fig03_projections")
 
 

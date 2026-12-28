@@ -89,6 +89,13 @@ def main():
     n_got = int(dst.files_sha256_ok.sum() + dst.files_ok_stale_index.sum())
     gb = man["size"].sum() / 1e9
     n_missing = n_files - n_got
+    # missing files whose latest download attempt failed the sha256 check (the rest could not be fetched)
+    last = pd.read_csv(ROOT / "derived" / "acquire_log.csv").sort_values("utc").drop_duplicates(
+        ["dskey", "filename"], keep="last").merge(man[["dskey", "filename"]], on=["dskey", "filename"])
+    bad = last[(last.status == "fail") & last.msg.astype(str).str.contains("checksum mismatch")]
+    n_bad = len(bad)
+    bad_txt = (f" Another {n_bad} ({esc(', '.join(sorted(set(bad.dskey.str.split('.').str[4]))))}) were downloaded but "
+               "do not match the sha256 in the index, so they are not used.") if n_bad else ""
     n_stale = int(dst.files_ok_stale_index.sum())
     st = dst[dst.files_ok_stale_index > 0].groupby(["source_id", "experiment_id"]).files_ok_stale_index.sum()
     stale_txt = "; ".join(f"{s} {e}: {n}" for (s, e), n in st.items())
@@ -208,8 +215,10 @@ def main():
 
     # ---- projections
     beyond = {}   # model -> {scenario: last year} for runs that continue past 2100
-    for f in sorted((ROOT / "derived" / "gmst").glob("*scen7*.csv")):
+    for f in sorted((ROOT / "derived" / "gmst").glob("*.csv")):
         mod, scn = f.name[:-4].split(".", 1)
+        if "scen7" not in scn:
+            continue
         last = int(pd.read_csv(f, usecols=["year"]).year.max())
         if last > 2100:
             beyond.setdefault(mod, {})[scn] = last
@@ -236,6 +245,16 @@ def main():
     _top = _rng.r.idxmax()
     sp_who = (f" ({_top[0]}, a single member; at most {_rng[_rng.n >= 2].r.max():.3f} °C for models with two or more)"
               if _rng.loc[_top, "n"] == 1 else f" ({_top[0]}, {_rng.loc[_top, 'n']} members)")
+
+    pol = pm[pm.scenario.isin(["SSP2-com-CMIP7", "vl-cf"])]
+    polmip_txt = ""
+    if len(pol):
+        polmip_txt = (f"<p>{esc(', '.join(sorted(pol.model.unique())))} also publishes PolMIP scenarios, shown with the "
+                      "ScenarioMIP ones: <code>SSP2-com-CMIP7</code> (a pathway built on national 2030 and 2035 climate "
+                      "targets and net-zero commitments, branching in 2022) and <code>vl-cf</code> (a counterfactual "
+                      "pathway aiming for warming to peak at 1.5 °C, branching in 2016). Both are concentration-driven. "
+                      "They are projections only: the 2022–2024 continuation of the historical runs uses ScenarioMIP "
+                      "scenarios.</p>")
 
     # ---------------------------------------------------------------- tables
     sens_rows = []
@@ -360,10 +379,11 @@ def main():
             return x.variant_label.nunique()
         sc = "/".join(str(n(f"scen7-{s}") or "–") for s in ("h", "hl", "m", "ml", "l", "vl", "ln"))
         esc_ = "/".join(str(n(f"esm-scen7-{s}") or "–") for s in ("h", "hl", "m", "ml", "l", "vl", "ln"))
+        pc = "/".join(str(n(e) or "–") for e in ("SSP2-com-CMIP7", "vl-cf"))
         hold.append([f"<b>{esc(src)}</b>", esc(g.institution_id.iloc[0]), n("historical") or "–", n("esm-hist") or "–",
-                     sc, esc_, "✓" if n("abrupt-4xCO2", "rlut") else "–", "✓" if n("1pctCO2") else "–"])
+                     sc, esc_, pc, "✓" if n("abrupt-4xCO2", "rlut") else "–", "✓" if n("1pctCO2") else "–"])
     hold_tab = table(["Model", "Institution", "historical", "esm-hist", "scen7 h/hl/m/ml/l/vl/ln", "esm-scen7 h/hl/m/ml/l/vl/ln",
-                      "abrupt-4xCO2 radiation", "1pctCO2"], hold, "num")
+                      "PolMIP SSP2-com/vl-cf", "abrupt-4xCO2 radiation", "1pctCO2"], hold, "num")
 
     hot_txt = ", ".join(hot_models)
     head = ('<meta name="claude:viewport-fit-sides" content="cover">' if ARTIFACT else
@@ -539,6 +559,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   models and tracks; under scen7-vl, from {f2(p_vl.dT_2081_2100.min())} to {f2(p_vl.dT_2081_2100.max())} °C. {n_proj_warm} of
   these {n_proj} warm more than observed over 2012–2021 in at least one track, so they should not be read as a CMIP7
   projection range.</p>
+  {polmip_txt}
   {('<p>Some runs continue past 2100: ' + esc(beyond_txt) + '. ' + (f"{ext_used.model.nunique()} models ({esc(', '.join(sorted(ext_used.model.unique())))}) publish post-2100 <code>-ext</code> experiments, appended to the member they branch from after checking the declared parent and a 1 January 2101 branch date. " if len(ext_used) else '') + 'These continuations are shown in the figure but are not part of any metric or table here; the energy-imbalance, anomaly and CO2 exports include them where the required control or data exist.</p>') if beyond else ''}</div>
   {figure("fig03_projections", "One panel per model: ensemble-mean tas by scenario (colour), concentration-driven solid and emissions-driven dashed; shading is the member range. The dotted line marks 2100; runs continuing past it are post-2100 extensions.")}
   {proj_tab}
@@ -616,8 +637,8 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   </div>
   {val_tab}
   <div class="prose"><ul>
-    <li>{n_got - n_stale:,} of {n_got:,} acquired files ({n_missing} of the {n_files:,} in the manifest could not be fetched: a data
-    node refuses the connection or returns 404 for files its index lists) matched their ESGF sha256 checksum. The other {n_stale} ({esc(stale_txt)})
+    <li>{n_got - n_stale:,} of {n_got:,} acquired files ({n_missing - n_bad} of the {n_files:,} in the manifest could not be fetched: a data
+    node refuses the connection or returns 404 for files its index lists) matched their ESGF sha256 checksum.{bad_txt} The other {n_stale} ({esc(stale_txt)})
     differ from the index but match the size the data node serves, consistent with files rewritten after indexing. They are
     complete and readable but cannot be checksum-verified, so CanESM5-1's ECS rests on the server copy of its control.</li>
     <li>Scenario runs are joined to their historical parent by metadata, not variant label: some UKESM1-3-LL esm-scen7 f1

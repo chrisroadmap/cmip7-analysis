@@ -56,6 +56,24 @@ def annual(mon, var, calendar, label=""):
     return a[n == 12]
 
 
+# ---------------------------------------------------------------- scenarios
+# ScenarioMIP and PolMIP experiment ids. PolMIP runs are analysed as projections only: they never
+# continue a historical run in the headline metrics or enter the splice sensitivity.
+POLMIP = ["SSP2-com-CMIP7", "vl-cf"]
+ESM_POLMIP = ["esm-" + e for e in POLMIP]
+TRACK_POLMIP = {"historical": POLMIP, "esm-hist": ESM_POLMIP}
+# first scenario year where it is not 2022 (esm-vl-cf assumed to branch like vl-cf; none published yet)
+BRANCH_YEAR = {"vl-cf": 2016, "esm-vl-cf": 2016}
+
+
+def is_scenario(exp):
+    return "scen7" in exp or exp.removesuffix("-ext") in POLMIP + ESM_POLMIP
+
+
+def first_year(exp):
+    return BRANCH_YEAR.get(exp.removesuffix("-ext"), 2022)
+
+
 # ---------------------------------------------------------------- CMIP7 I/O
 def grid_dirs(source, exp, member, var):
     """Acquired dataset dirs (one per grid) for a run and variable; dirs with no reduced file are ignored."""

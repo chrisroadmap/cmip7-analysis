@@ -40,6 +40,8 @@ import export_co2 as C  # noqa: E402
 
 CONTROL = {"historical": "piControl", "1pctCO2": "piControl", "abrupt-4xCO2": "piControl",
            "scen7-m": "piControl", "scen7-h": "piControl", "scen7-vl": "piControl",
+           "SSP2-com-CMIP7": "piControl", "vl-cf": "piControl",
+           "esm-SSP2-com-CMIP7": "esm-piControl", "esm-vl-cf": "esm-piControl",
            "esm-hist": "esm-piControl", "esm-scen7-m": "esm-piControl", "esm-scen7-h": "esm-piControl",
            "esm-scen7-vl": "esm-piControl", "piControl": "piControl", "esm-piControl": "esm-piControl"}
 HIST_OF = {"piControl": "historical", "esm-piControl": "esm-hist"}   # track of a scenario's parent
@@ -133,7 +135,7 @@ def main():
                     n_files += 1
                     continue
                 # contemporaneous control years
-                if exp.startswith(("scen7", "esm-scen7")):
+                if L.is_scenario(exp):
                     r = parent.get((model, exp, mem))
                     if r is None or not r.used:
                         notes.append(f"{model} {exp} {mem}: parent join rejected or absent, skipped")

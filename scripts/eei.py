@@ -204,7 +204,8 @@ def build(model, joins):
             ctl_rows.append({"model": model, "track": hexp, "control": cexp, "note": "no control radiation published"})
             continue
         cols, raw_cols, inside = {}, {}, []
-        scols = {s: {} for s in SCEN[hexp]}
+        splices = SCEN[hexp] + L.TRACK_POLMIP[hexp]
+        scols = {s: {} for s in splices}
         for mem in mems:
             h, ha = net(model, hexp, mem)
             h = h.loc[:HIST_END]
@@ -220,11 +221,11 @@ def build(model, joins):
                 inside.append(mem)
             raw_cols[mem] = h
             h21 = h.loc[:HIST_END]
-            for s in SCEN[hexp]:
+            for s in splices:
                 smem = joins.get((model, mem, s))
                 if smem and has_rad(model, s, smem):
                     x, _ = net_ext(model, s, smem)
-                    f = pd.concat([h21, x.loc[HIST_END + 1:]])
+                    f = pd.concat([h21.loc[:L.first_year(s) - 1], x.loc[L.first_year(s):]])
                     cyf = by + (f.index.to_numpy(float) - f.index.min())
                     scols[s][mem] = f - np.polyval(c["lin"], cyf)
                     scen_rows.append({"model": model, "track": hexp, "member": mem, "scenario": s,

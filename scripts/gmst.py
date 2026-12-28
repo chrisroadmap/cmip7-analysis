@@ -64,6 +64,11 @@ RELABEL_SAME_LABEL = {("FGOALS-g3-5", "scen7-h"), ("FGOALS-g3-5", "scen7-vl")}
 SCEN_YEARS = 2100 - HIST_END   # 79
 
 
+def splices(hexp):
+    """ScenarioMIP scenarios in splice preference order, then PolMIP."""
+    return SCEN[hexp] + L.TRACK_POLMIP[hexp]
+
+
 def metric(s, kind, y0, y1):
     s = s.loc[y0:y1].dropna()
     if len(s) < (y1 - y0 + 1):
@@ -115,7 +120,8 @@ def append_ext(model, s, mem, x, checks):
 def find_scenarios(model, hexp):
     """{parent historical member: {scenario: (series, attrs)}} from scenario parent metadata."""
     out, checks = {}, []
-    for s in SCEN[hexp]:
+    for s in splices(hexp):
+        b = L.first_year(s)   # first scenario year
         for mem in L.members_cmip7(model, s):
             x, a = safe(model, s, mem)
             pexp, pmem = a.get("parent_experiment_id"), a.get("parent_variant_label")
@@ -131,15 +137,16 @@ def find_scenarios(model, hexp):
                 x.index = np.arange(HIST_END + 1, HIST_END + 1 + len(x))
                 pmem, rule = mem, "relabel-same-label"
             ph, _ = safe(model, pexp, pmem)
-            starts = int(x.index.min()) == HIST_END + 1
+            starts = int(x.index.min()) == b
             ok = pexp == hexp and ph is not None and starts and (
-                rule == "relabel-same-label" or (d.year, d.month, d.day) == (HIST_END + 1, 1, 1))
+                rule == "relabel-same-label" or (d.year, d.month, d.day) == (b, 1, 1))
             if (not ok and pexp == hexp and ph is not None and starts
                     and float(a["branch_time_in_parent"]) == 0.0):
                 ok, rule = True, "placeholder-branch"
-            jump = float(x.loc[HIST_END + 1] - ph.loc[HIST_END]) if ph is not None and starts else np.nan
-            # 5-yr version, less sensitive to one unusual year: scenario 2022–2026 minus parent 2017–2021
-            off5 = (float(x.loc[HIST_END + 1:HIST_END + 5].mean() - ph.loc[HIST_END - 4:HIST_END].mean())
+            jump = float(x.loc[b] - ph.loc[b - 1]) if ph is not None and starts else np.nan
+            # 5-yr version, less sensitive to one unusual year: the first five scenario years minus the parent's
+            # last five before the branch (2022–2026 minus 2017–2021 for a 2022 branch)
+            off5 = (float(x.loc[b:b + 4].mean() - ph.loc[b - 5:b - 1].mean())
                     if ph is not None and starts else np.nan)
             checks.append({"model": model, "scenario": s, "member": mem, "parent_experiment": pexp,
                            "parent_member": pmem, "declared_parent_member": declared,
@@ -194,7 +201,7 @@ def build_model(model, pi_cache):
         scen_by_parent, ch = find_scenarios(model, hexp)
         checks += ch
         hist_cols, used = {}, {}
-        scen_cols = {s: {} for s in SCEN[hexp]}
+        scen_cols = {s: {} for s in splices(hexp)}
         for mem in mems:
             h, ha = safe(model, hexp, mem)
             if h is None or h.index.min() > BASE[0]:
@@ -202,15 +209,15 @@ def build_model(model, pi_cache):
             h = h.loc[:HIST_END]
             base = h.loc[BASE[0]:BASE[1]].mean()
             drifts.append(drift(model, hexp, mem, ha, pi_cache))
-            ext = {s: x.loc[HIST_END + 1:] for s, x in scen_by_parent.get(mem, {}).items()}
+            ext = scen_by_parent.get(mem, {})
             for s, x in ext.items():
-                scen_cols[s][mem] = pd.concat([h, x]) - base
+                scen_cols[s][mem] = pd.concat([h.loc[:L.first_year(s) - 1], x]) - base
             pick = next((s for s in SCEN[hexp] if s in ext), None)
             hist_cols[mem] = (pd.concat([h, ext[pick]]) if pick else h) - base
             used[mem] = pick or "none"
         # Splice sensitivity at the ensemble level, over members continued in every scenario
         # (per-member differences are dominated by chaotic divergence after 2022).
-        have = [s for s in SCEN[hexp] if scen_cols[s]]
+        have = [s for s in SCEN[hexp] if scen_cols[s]]   # ScenarioMIP only
         common = sorted(set.intersection(*(set(scen_cols[s]) for s in have))) if len(have) > 1 else []
         if common:
             for s in have:

@@ -8,7 +8,7 @@ Outputs
   outputs/projection_decadal.csv   one row per model x scenario x decade (2020s ... 2140s):
                                    dT and EEI ensemble means with member min / max and member counts.
                                    Decades with a missing year in a member are dropped for that member (the 2020s means
-                                   cover 2022-2029). Radiation is published to 2029 / 2049 only for some models,
+                                   cover 2022-2029; the vl-cf 2010s cover 2016-2019). Radiation is published to 2029 / 2049 only for some models,
                                    so eei_* is blank after that; tas is complete to the scenario end.
   outputs/projection_annual.csv    one row per model x scenario x year: ensemble-mean dT and EEI,
                                    member counts. (Where members come and go mid-run the count says so.)
@@ -22,25 +22,25 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I drops the
 import cmiplib as L  # noqa: E402
 
 GD, ED, OUT = L.ROOT / "derived" / "gmst", L.ROOT / "derived" / "eei", L.ROOT / "outputs"
-FIRST = 2022   # first scenario year (historical ends 2021)
 
 
 def read(d, model, scen):
     p = d / f"{model}.{scen}.csv"
-    return pd.read_csv(p, index_col=0).loc[FIRST:] if p.exists() else None
+    return pd.read_csv(p, index_col=0).loc[L.first_year(scen):] if p.exists() else None
 
 
-def decadal(df):
+def decadal(df, first):
     """Per-member decade means over complete decades -> (mean, min, max, n)."""
     g = df.groupby(df.index // 10 * 10)
-    need = pd.Series({d: (10 if d != FIRST // 10 * 10 else FIRST // 10 * 10 + 10 - FIRST) for d in g.count().index})
-    full = g.count().eq(need, axis=0)   # the 2020s have only 8 scenario years (2022-2029)
+    need = pd.Series({d: (10 if d != first // 10 * 10 else first // 10 * 10 + 10 - first) for d in g.count().index})
+    full = g.count().eq(need, axis=0)   # the first decade is partial (2022-2029; vl-cf 2016-2019)
     m = g.mean().where(full)
     return pd.DataFrame({"mean": m.mean(axis=1), "min": m.min(axis=1), "max": m.max(axis=1), "n": m.count(axis=1)})
 
 
 def main():
-    scens = sorted(tuple(p.name.split(".")[:2]) for p in GD.glob("*scen7*.csv"))   # (model, scenario)
+    scens = sorted(tuple(p.name.split(".")[:2]) for p in GD.glob("*.csv")
+                   if L.is_scenario(p.name.split(".")[1]))   # (model, scenario)
     dec, ann = [], []
     for model, scen in scens:
         t, e = read(GD, model, scen), read(ED, model, scen)
@@ -48,7 +48,7 @@ def main():
         for var, df in parts.items():
             if df is None:
                 continue
-            d = decadal(df)
+            d = decadal(df, L.first_year(scen))
             d.columns = [f"{var}_{c}" for c in d.columns]
             parts[var] = (df, d)
         keys = [v for v in parts.values() if isinstance(v, tuple)]
