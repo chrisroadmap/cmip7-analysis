@@ -20,7 +20,8 @@ is ongoing daily; every number here is specific to that snapshot and will change
   not analysed: EC-Earth3-ESM-1-1 `esm-scen7-hl` r1 (`tas`, 2022–2100), ACCESS-ESM1-6 `esm-scen7-hl`
   (10 members, `tas`, 2022–2100) and ICON-XPP-1-1 `scen7-hl` (5 members, `tas`).
   The post-2100 extensions `<scenario>-ext` (2101 onward) are in the manifests. Only ICON-XPP-1-1
-  (`scen7-h/hl/m/vl-ext`, 2101–2150) and EC-Earth3-ESM-1-1 (`esm-scen7-h/vl-ext` r1, 2101–2200) publish them so far.
+  (`scen7-h/hl/m/vl-ext`, 2101–2150), EC-Earth3-ESM-1-1 (`esm-scen7-h/vl-ext` r1, 2101–2200) and
+  MRI-ESM3-4 (`scen7-h/vl-ext` r1, 2101–2150, without the parent scenarios) publish them so far.
   Each is appended to the scenario member it declares as parent, only if `parent_experiment_id`,
   `parent_variant_label` and a `branch_time_in_parent` of 1 January 2101 all match (`cmiplib.ext_branches_here`;
   rejected joins appear in `outputs/splice_check.csv`). All 2081–2100 and earlier metrics are unchanged.
@@ -97,7 +98,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
 | GFDL-ESM4p5 | NOAA-GFDL | 1 | – | – | – | piCtl only | – |
 | ICON-XPP-1-1 | DWD | 1 | – | 5/5/5 | – | 4xCO2 only (r1) | ✓ |
 | IPSL-CM7A | IPSL | 1 | – | – | – | – | ✓ |
-| MRI-ESM3-4 | MRI | 1 | – | – | – | – | – |
+| MRI-ESM3-4 | MRI | 4 | 5 | – (`-ext` only) | – | ✓ | ✓ |
 
 - Data-quality notes:
   - **CanESM5-1** datasets carry version `v20190429` (impossible for scen7 experiments). Global
@@ -125,11 +126,16 @@ is ongoing daily; every number here is specific to that snapshot and will change
     0.21 °C/decade; 2015–2024 warming 1.38 °C vs 1850–1900 with `scen7-m`) but, with one member and no
     control, not tested against observations. Its energy imbalance needs a control correction, so it is
     not in the EEI analysis.
-  - **MRI-ESM3-4** (MRI) has one `historical` member, r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`, 1850–2021,
-    160 × 320 lon-lat grid with bounds), acquired and checksum-verified. Its declared parent
-    `piControl r1i1p1f1` is not published, and it has no scenario or idealised runs. It is shown in the
-    GSAT figures and tables (2012–2021 warming 1.23 °C vs 1850–1900, 1980–2021 trend 0.26 °C/decade) but,
-    with one member and no control, not tested against observations, and it is not in the EEI analysis.
+  - **MRI-ESM3-4** (MRI) has `historical` r1–r4 and `esm-hist` r1–r5 (`tas`, `rsdt`, `rsut`, `rlut`,
+    1850–2021), `piControl` (1850–2400), `esm-piControl` (1850–2600), `abrupt-4xCO2` (1950–2250) and
+    `1pctCO2` (1950–2100), all r1i1p1f1 with the same four variables, checksum-verified. Its only scenario
+    runs are `scen7-h-ext` and `scen7-vl-ext` r1 (2101–2150). Their declared parents `scen7-h` and
+    `scen7-vl` are not in the manifest, so they cannot be joined to the historical run and the model is
+    absent from the projections. ECS is 3.46 °C and TCR 1.85 °C, both higher than for MRI-ESM2-0 (3.13 and
+    1.64 °C; `outputs/lineage_pairs.csv`). Its 2012–2021 warming vs 1850–1900 is 1.27 °C (`historical`,
+    z = 1.37) and 1.33 °C (`esm-hist`, z = 1.82). It counts as warmer than observed only with the
+    segment drift correction (§2.6), where both tracks exceed the threshold. It is in the EEI analysis
+    (2005–2019, as the runs end in 2021) and is consistent with observations there.
   - **IPSL-CM7A** (IPSL) has `historical` r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`, 1850–2021) and
     `1pctCO2` r1i1p1f1 (`tas`, 1850–1999), each on grids g245 (lon-lat, used) and g243 (native
     icosahedral, cross-check; area weights, above), all acquired and checksum-verified. The historical
@@ -165,7 +171,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
     member values, so any other one-to-one pairing gives the same ensemble means. It does change the
     member ranges and the member-spread σ_iv of the spliced metrics (2015–2024 warming, 1980–2024 trend),
     and so their z. The 2012–2021 test uses only years up to 2021 and is unaffected. The joins look ordinary: 2022–2026 minus parent 2017–2021 is +0.15 °C (SD 0.05) over the 24 runs
-    against a median of +0.20 °C (SD 0.11) over all 381 joins. Worth reporting to CAS / ESGF errata.
+    against a median of +0.19 °C (SD 0.11) over all 431 scenario joins. Worth reporting to CAS / ESGF errata.
   - **KACE-2-0-G scenario branch time.** `scen7-h` and `scen7-vl` (r1, r2 and r7) give `branch_time_in_parent` = 0
     (1850-01-01), apparently a placeholder. Their time axes start 2022-01 and each names the historical
     run with its own member label (r1, r2 or r7) as parent; 2021→2022 jumps (`scen7-h`, `scen7-vl`) are
@@ -173,7 +179,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
     exactly 0, run starts in 2022, declared parent published).
   - **EC-Earth3-ESM-1-1 `esm-scen7-h` and `esm-scen7-vl` r4** have consistent metadata (parent
     `esm-hist r4i1p1f1`, branch 2022-01-01), but their 2022–2026 means are 0.65 °C (`esm-scen7-h`) and
-    0.61 °C (`esm-scen7-vl`) below the parent's 2017–2021 mean (median over all joins +0.20 °C, SD 0.11),
+    0.61 °C (`esm-scen7-vl`) below the parent's 2017–2021 mean (median over all scenario joins +0.19 °C, SD 0.11),
     and their first years are 0.93 and 0.97 °C below the parent's 2021. Both are kept under the metadata
     rule, as is any other r4 scenario join. The model is not tested (2 members, no control), but these
     joins lower its 2015–2024 value (which continues r4 with `esm-scen7-h`) and the low end of both
@@ -358,11 +364,11 @@ was computed.
   for warming metrics, treating the two windows as independent; σ of overlapping 42/45/72-yr OLS trends
   for trends); either alone where only one exists. Taking the larger is conservative toward the "too
   warm" finding: a spread from 5–25 members is itself uncertain, and a small one can make a model look
-  inconsistent with no change in its warming. Where both exist (56 model × track × metric cases), the
-  control σ is the larger in 39. The previous rule (member spread whenever ≥ 5 members) is kept as a
+  inconsistent with no change in its warming. Where both exist (60 model × track × metric cases), the
+  control σ is the larger in 43. The previous rule (member spread whenever ≥ 5 members) is kept as a
   sensitivity (`<metric>_z_n5rule`) and does not change any headline count.
   "Warmer than observed" = z > 1.645 (one-sided 5 %). Models with fewer than 5 members and no control
-  run (EC-Earth3-ESM-1-1, CNRM-ESM2-1e, ICON-XPP-1-1, IPSL-CM7A, KACE-2-0-G, MRI-ESM3-4) are not tested. FGOALS-g3-5 (n = 12) is tested
+  run (EC-Earth3-ESM-1-1, CNRM-ESM2-1e, ICON-XPP-1-1, IPSL-CM7A, KACE-2-0-G) are not tested. FGOALS-g3-5 (n = 12) is tested
   with its member spread (σ_iv = 0.077 °C, larger than the control's 0.071 °C; z = 3.13 for 2012–2021).
   For UKESM1-3-LL `historical` (n = 6) the member spread (0.152 °C) is also the larger (z = 0.88 for
   2012–2021; the control's 0.127 °C would give 1.00). The rule matters most for UKCM2-0-LL 2015–2024
@@ -379,8 +385,8 @@ was computed.
     `historical` members (r14–r25), which branch at control years 6731–6841 while the published piControl `tas`
     covers 6500–6900, and for FGOALS-g3-5 r1–r6, which branch at year 6 of a control covering 1400–2399). Over 172 yr this mixes drift
     with centennial variability, which the member spread already samples, so it is the weaker test.
-  Headline count of models warmer than observed over 2012–2021: 4 of 9 raw, 4 of 9 with the full-record
-  correction, 4 of 9 with the segment correction. Notable cases (raw / full-record /
+  Headline count of models warmer than observed over 2012–2021: 4 of 10 raw, 4 of 10 with the full-record
+  correction, 5 of 10 with the segment correction (the fifth is MRI-ESM3-4). Notable cases (raw / full-record /
   segment, °C): UKCM2-0-LL 1.38 / 1.36 / 1.28, whose control has strong centennial variability
   (century means 12.95–13.47 °C; segment slopes −0.034 to 0.037 °C/decade for branches at control years
   2100–2500, full-record 0.002). Its members branch every 20 control years, so the members sample that
@@ -388,7 +394,7 @@ was computed.
   (branches 2100–2280) and +0.10 °C across all 21; UKCM2a-0-HH 1.48 / 1.63 / 1.63, a genuine cooling drift
   in a 250-yr control (−0.011 °C/decade), so correction *raises* its warming; CAS-ESM2-1-CSM
   1.13 / 0.99 / 0.94; FGOALS-g3-5 1.47 / 1.48 / 1.49. Control runs are not published for EC-Earth3-ESM-1-1, CNRM-ESM2-1e,
-  ICON-XPP-1-1, IPSL-CM7A, KACE-2-0-G and MRI-ESM3-4.
+  ICON-XPP-1-1, IPSL-CM7A and KACE-2-0-G.
 
 ### 2.7 Projections
 Per model ensemble mean (and member range) of ΔGSAT vs 1850–1900 for each scenario; 2041–2060 and
