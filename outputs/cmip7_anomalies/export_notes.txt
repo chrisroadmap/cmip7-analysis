@@ -122,6 +122,16 @@ FGOALS-g3-5 scen7-vl r12i1p1f1 tas: 51 yr beyond control piControl r1i1p1f1 (ext
 FGOALS-g3-5 scen7-vl r12i1p1f1 rlut: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
 FGOALS-g3-5 scen7-vl r12i1p1f1 rsut: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
 FGOALS-g3-5 scen7-vl r12i1p1f1 rsdt: 51 yr beyond control piControl r1i1p1f1 (extrapolated)
+FGOALS-g3-5 SSP2-com-CMIP7 r3i1p1f1: branch offset 25 d
+FGOALS-g3-5 SSP2-com-CMIP7 r3i1p1f1 tas: 79 yr beyond control piControl r1i1p1f1 (extrapolated)
+FGOALS-g3-5 SSP2-com-CMIP7 r3i1p1f1 rlut: 79 yr beyond control piControl r1i1p1f1 (extrapolated)
+FGOALS-g3-5 SSP2-com-CMIP7 r3i1p1f1 rsut: 79 yr beyond control piControl r1i1p1f1 (extrapolated)
+FGOALS-g3-5 SSP2-com-CMIP7 r3i1p1f1 rsdt: 79 yr beyond control piControl r1i1p1f1 (extrapolated)
+FGOALS-g3-5 vl-cf r3i1p1f1: branch offset 25 d
+FGOALS-g3-5 vl-cf r3i1p1f1 tas: 85 yr beyond control piControl r1i1p1f1 (extrapolated)
+FGOALS-g3-5 vl-cf r3i1p1f1 rlut: 85 yr beyond control piControl r1i1p1f1 (extrapolated)
+FGOALS-g3-5 vl-cf r3i1p1f1 rsut: 85 yr beyond control piControl r1i1p1f1 (extrapolated)
+FGOALS-g3-5 vl-cf r3i1p1f1 rsdt: 85 yr beyond control piControl r1i1p1f1 (extrapolated)
 ICON-XPP-1-1 historical r1i1p1f1: no piControl published, skipped
 ICON-XPP-1-1 1pctCO2 r1i1p1f1: no piControl published, skipped
 ICON-XPP-1-1 abrupt-4xCO2 r1i1p1f1: no piControl published, skipped

@@ -32,6 +32,17 @@ is ongoing daily; every number here is specific to that snapshot and will change
   `esm-hist` run 1850–2021; `scen7-*` run 2022–2100. `scen7-h` = "High emission scenario … expected
   to result in forcings below SSP5-8.5"; `scen7-m` = "Medium … extending current policies";
   `scen7-vl` = "Very Low … limiting warming to 1.5C by the end of the century".
+- **PolMIP scenarios** (added 2026-12-28): `SSP2-com-CMIP7` (branches from `historical` on
+  2022-01-01) and `vl-cf` (2016-01-01), both concentration-driven and ending in 2100. FGOALS-g3-5 has
+  r1–r4 of each (`tas` and radiation, all checksum-verified). Each declares as parent historical r8, r7,
+  r3 and r9 (for r1–r4), so member numbers do not match; all joins follow the metadata rule. r3's parent
+  branches outside the published control (§1.1, control and branch times). FGOALS-f3-L also publishes
+  r1–r3 of each, but all 24 files fail the sha256 check against the index, and the model has no
+  `historical` or control run, so it has no PolMIP data here. `esm-SSP2-com-CMIP7`, `esm-vl-cf` and the
+  `vl-cf-ext` runs are in the manifest search but none is published yet (the `esm-vl-cf` join assumes a
+  2016 branch, like `vl-cf`). PolMIP runs are projections only: they never continue a historical run in
+  the historical metrics or enter the splice sensitivity. The PolMIP rows were appended to the
+  2026-12-27 manifest, so other holdings are as of that date.
 - Acquisition: `scripts/acquire_global_means.py`. Each file is downloaded over HTTPS (dropped
   connections resume with an HTTP Range request where the node supports it), sha256-verified
   against the index checksum (13,624 of 13,637 acquired files pass; see stale-index note below), reduced to an area-weighted global mean per month, and deleted. No raw
@@ -327,7 +338,7 @@ was computed.
 - Extension past 2021: each scenario run is joined to the historical run named in its own
   `parent_experiment_id`/`parent_variant_label`, required to branch at 2022-01-01 (exceptions for
   FGOALS-g3-5 and KACE-2-0-G, §1.1). Preference scen7-m > scen7-h > scen7-vl (esm- analogues for
-  esm-hist).
+  esm-hist). PolMIP scenarios are never used for this extension (§1.1).
 - Splice sensitivity (`outputs/splice_sensitivity.csv`): ensemble-mean metric with each scenario over
   the members continued in all of them. Max range across scenarios: 0.035 °C (2015–2024 warming) and
   0.010 °C/decade (1980–2024 trend), both ICON-XPP-1-1 (n = 1, `scen7-vl` against `scen7-m`/`scen7-h`);
@@ -383,7 +394,8 @@ was computed.
 Per model ensemble mean (and member range) of ΔGSAT vs 1850–1900 for each scenario; 2041–2060 and
 2081–2100 means. Too few models for a meaningful multi-model distribution; reported model by model.
 Every scenario run used ends in 2100, including the ACCESS-ESM1-6 `scen7-*` and `esm-scen7-*` versions
-in this manifest (2022–2100).
+in this manifest (2022–2100). PolMIP runs are reported the same way; for `vl-cf` the series switches from
+historical to the scenario in 2016, and its 2010s decade mean covers 2016–2019.
 
 ### 2.8 Comparison with CMIP6
 Place each CMIP7 ECS/TCR on the CMIP6 distribution (H22), with AR6 assessed ranges. Lineage
