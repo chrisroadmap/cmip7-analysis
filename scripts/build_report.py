@@ -14,8 +14,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 ARTIFACT = "--artifact" in sys.argv
 OUT, FIG = ROOT / "outputs", ROOT / "figures"
 REP = ROOT / ("report" if ARTIFACT else "docs")
-REPO = "https://github.com/hausfath/cmip7-analysis"
-SITE = "https://hausfath.github.io/cmip7-analysis/"
+REPO = "https://github.com/chrisroadmap/cmip7-analysis"
+SITE = "https://cjsmith.eu/cmip7-analysis/"
+UPSTREAM_SITE = "https://hausfath.github.io/cmip7-analysis/"
+BRANCH = "chris"  # the branch GitHub Pages serves
 # snapshot date = date of the newest dated manifest
 SNAPSHOT = max(p.stem.removeprefix("manifest_") for p in (ROOT / "inventory").glob("manifest_20*.csv"))
 AR6_ECS_LIK, AR6_ECS_VL, AR6_TCR_LIK, AR6_TCR_VL = (2.5, 4.0), (2.0, 5.0), (1.4, 2.2), (1.2, 2.4)
@@ -475,6 +477,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   <div class="meta"><span>{n_used} models analysed ({n_models} on ESGF)</span><span>{n_got:,} of {n_files:,} files · {gb:.0f} GB streamed</span>
   <span>{len(dst):,} datasets · all CC-BY-4.0</span><span>temperatures in °C vs 1850–1900</span>
   <span><a href="{REPO}">Code and data</a></span></div>
+  <p class="note">Maintained by Chris Smith, based on the <a href="{UPSTREAM_SITE}">original analysis by Zeke Hausfather</a>.</p>
 </header>
 
 <section>
@@ -686,7 +689,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     <li>IPCC AR6 WGI Chapter 7 and Table 7.SM.5; SPM A.1.2 for 2011–2020 warming.</li>
     <li>CMIP6 model output from the Pangeo <code>gs://cmip6</code> archive.</li>
   </ul>
-  <p>Full methods, parameter choices and sensitivity tests: <a href="{REPO}/blob/main/METHODS.md">METHODS.md</a>.
+  <p>Full methods, parameter choices and sensitivity tests: <a href="{REPO}/blob/{BRANCH}/METHODS.md">METHODS.md</a>.
   Code, derived data and the pipeline to reproduce every number and figure: <a href="{REPO}">{REPO}</a>.</p></div>
 </section>
 </main>

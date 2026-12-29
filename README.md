@@ -1,6 +1,8 @@
 # CMIP7 analysis: warming and climate sensitivity
 
-**Report: <https://hausfath.github.io/cmip7-analysis/>**
+**Report: <https://cjsmith.eu/cmip7-analysis/>**
+
+Maintained by Chris Smith, based on the [original analysis by Zeke Hausfather](https://hausfath.github.io/cmip7-analysis/).
 
 A first look at the CMIP7 output published on ESGF as of **2026-12-21**: historical and projected
 global surface air temperature compared with the GSAT ensemble, and effective climate sensitivity
