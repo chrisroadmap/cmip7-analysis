@@ -69,6 +69,27 @@ and does not update the numbers in README.md and METHODS.md, so review the diff 
 5. A clean run is pushed to `main`, which updates the report. Anything else goes to a
    `weekly-refresh` pull request for review.
 
+### Daily refresh
+
+`scripts/daily/daily_refresh.sh` runs every morning (launchd, on a Mac) from its own clone in `~/cmip7-daily`
+and opens pull requests into `chris` on the `chrisroadmap` fork. It never merges.
+
+1. It creates a branch `daily/<date>` from `chris`, or from the newest daily pull request that is still open.
+2. It checks that every ESGF index responds, retrying for up to an hour, because a missing index
+   leaves datasets out of the manifest. Then it runs `scripts/run_all.sh`.
+3. If anything changed in `derived/`, `outputs/`, `figures/` or `docs/`, it commits, pushes and opens a pull
+   request that lists warnings, missing files and changed tables. The manifests and acquisition logs
+   change on every run and do not count. The numbers in README.md and METHODS.md are not updated.
+
+Finished downloads from a stopped or failed run are reused if their checksum is still the one in the index
+(`scripts/daily/keep_downloads.py`). A file that has failed its checksum twice is skipped until the index lists
+a new checksum (`scripts/daily/skip_bad.py`); to retry all of them, run
+`python3 ~/cmip7-daily/skip_bad.py retry ~/cmip7-daily/known_bad.json`.
+
+`scripts/daily/install.sh` installs it and sets the schedule (`--at HH:MM`, default 07:00). The job runs from the
+installed copy, so rerun `install.sh` after changing anything in `scripts/daily/`. The result of each run is in
+`~/cmip7-daily/logs/history.tsv`.
+
 fig02b and `cmip6_historical.py` are a descriptive side analysis (CMIP6 models from the
 Hausfather et al. 2022 supporting data, one member each). They are not part of the report.
 
