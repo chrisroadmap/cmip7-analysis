@@ -182,6 +182,15 @@ def main():
     # ---- sensitivity
     lp = lp.sort_values("ECS", ascending=False)
     n7 = len(lp)
+    starred = ~lp.pred_source.isin(["recomputed", "none"])   # predecessor anomalies computed by others
+    ext_note = ""
+    if starred.any():
+        e = lp[starred].iloc[0]
+        ext_note = (f"* {esc(e.predecessor)}: from global annual anomalies published by "
+                    "<a href=\"https://doi.org/10.1029/2023GL102916\">Fredriksen et al. (2023)</a>, not computed by our code, "
+                    "because its radiation fields are not in the Pangeo archive. Its branch year in the control run is not "
+                    "known, and some of its experiments, including <code>1pctCO2</code>, were retracted. The ECS "
+                    "difference holds for all the branch years tested; the TCR is less certain (METHODS §2.8).")
     n_pair = int(lp.predecessor.notna().sum())   # read back from CSV, "no predecessor" is NaN
     n_lower = int((lp.ECS_change == "lower").sum())
     n_lower1 = int((lp.ECS_change_single_range == "lower").sum())
@@ -266,7 +275,7 @@ def main():
             f"<b>{esc(r.model)}</b>", esc(r.member),
             f"{f2(r.ECS)} <span class='rng'>{f2(r.ECS_p05)}–{f2(r.ECS_p95)}</span>",
             f2(r.ECS_21_150), f2(r.F2x), f2(r["lambda"]), f2(r.TCR),
-            esc(r.predecessor) if isinstance(r.predecessor, str) else "none", f2(r.pred_ECS), f2(r.pred_TCR),
+            esc(r.predecessor) + ("" if r.pred_source == "recomputed" else "*") if isinstance(r.predecessor, str) else "none", f2(r.pred_ECS), f2(r.pred_TCR),
             f"<span class='chip {'lo' if r.ECS_change == 'lower' else ('hi' if r.ECS_change == 'higher' else 'nc')}'>"
             f"{f2(r.dECS, 2) if np.isfinite(r.dECS) else '–'}</span>"])
     sens_tab = table(["CMIP7 model", "Member", "ECS (5–95%)", "ECS yr 21–150", "ERF₂ₓ (W m⁻²)", "λ (W m⁻² °C⁻¹)", "TCR",
@@ -509,7 +518,7 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     mean of the contemporaneous <code>piControl</code> (Zelinka et al. 2020 convention). TCR is the mean of years 61–80 of
     <code>1pctCO2</code>, with the control drift removed by a linear fit (the ESMValTool convention behind AR6 Table 7.SM.5).
     Each CMIP7 model is paired with its nearest CMIP6 predecessor by model family, where there is a clear one. The pairings are our judgement, not
-    an official lineage, and the predecessors are recomputed with the same code so the differences are method-consistent.
+    an official lineage, and the predecessors are recomputed with the same code so the differences are method-consistent{f", except {esc(lp[starred].iloc[0].predecessor)} (marked *)" if starred.any() else ""}.
     CanESM5-1 is CanESM5.1-p2 (<a href="https://doi.org/10.5194/gmd-16-6553-2023">Sigmond et al. 2023</a>), whose atmosphere
     was retuned to an effective climate sensitivity of 4.09 K (their value; {cs1.ECS:.2f} °C here) and which is
     also a CMIP6 model (CMIP6 source_id <code>CanESM5-1</code>, release year 2022). Its lower ECS against CanESM5 ({cs1.pred_ECS:.2f} °C) therefore dates from that retuning, not from CMIP7.</p>
@@ -517,14 +526,14 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     (Hausfather et al. 2022 compilation). {n_tcr_above_lik} of {len(tcr)} CMIP7 models with a 1pctCO2 run have TCR above
     the AR6 likely range (1.4–2.2 °C).</p>
   </div>
-  {figure("fig04_ecs_tcr_vs_cmip6", "ECS and TCR for each CMIP7 model (blue) with its CMIP6 predecessor (hollow) and the CMIP6 distribution (grey). Shading: AR6 likely and very likely ranges; dashed line: AR6 best estimate.")}
+  {figure("fig04_ecs_tcr_vs_cmip6", "ECS and TCR for each CMIP7 model (blue) with its CMIP6 predecessor (hollow; * = anomalies from Fredriksen et al. 2023, see the table note) and the CMIP6 distribution (grey). Shading: AR6 likely and very likely ranges; dashed line: AR6 best estimate.")}
   {sens_tab}
   <p class="note">λ = −ERF₂ₓ/ECS, the net climate feedback parameter. ECS range: fixed-design circular block bootstrap of the regression residuals (10-yr blocks, 2,000
   resamples); it reflects regression sampling only. "ECS yr 21–150" is the fit excluding the first 20 years; it is larger
   for {n_late_larger} of {n7} models, the usual pattern-effect curvature. ΔECS is coloured only when the two models' 5–95% ranges do not
   overlap. The ranges come from one realisation each and exclude realisation-to-realisation spread in ECS, so they
-  understate the true uncertainty of each difference.</p>
-  {figure("fig05_gregory", "Gregory plots: annual ΔN against ΔT for years 1–150, CMIP7 (blue) and CMIP6 predecessor (grey).")}
+  understate the true uncertainty of each difference.{" " + ext_note if ext_note else ""}</p>
+  {figure("fig05_gregory", "Gregory plots: annual ΔN against ΔT for years 1–150, CMIP7 (blue) and CMIP6 predecessor (grey; * = anomalies from Fredriksen et al. 2023, see the table note).")}
   {figure("fig06_ecs_tcr_scatter", "ECS against TCR for CMIP7 models on the CMIP6 distribution.", narrow=True)}
 </section>
 
@@ -685,6 +694,8 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
     <li>Hausfather, Marvel, Schmidt, Nielsen-Gammon &amp; Zelinka (2022), <a href="https://doi.org/10.1038/d41586-022-01192-2">Nature 605, 26–29</a>;
     data <a href="https://zenodo.org/records/6476375">Zenodo 6476375</a>.</li>
     <li>Zelinka et al. (2020), GRL; values v2.2 from <a href="https://github.com/mzelinka/cmip56_forcing_feedback_ecs">github.com/mzelinka/cmip56_forcing_feedback_ecs</a>.</li>
+    <li>Fredriksen et al. (2023), <a href="https://doi.org/10.1029/2023GL102916">GRL</a>; CAS-ESM2-0 anomalies from
+    <a href="https://github.com/Hegebf/CMIP6-forcing">github.com/Hegebf/CMIP6-forcing</a> (MIT licence).</li>
     <li>Sigmond et al. (2023), <a href="https://doi.org/10.5194/gmd-16-6553-2023">GMD 16, 6553</a>.</li>
     <li>IPCC AR6 WGI Chapter 7 and Table 7.SM.5; SPM A.1.2 for 2011–2020 warming.</li>
     <li>CMIP6 model output from the Pangeo <code>gs://cmip6</code> archive.</li>

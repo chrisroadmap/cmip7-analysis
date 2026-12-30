@@ -426,9 +426,21 @@ attempted.
   in the CMIP6 ensembles (H22, AR6). Our CMIP7 value agrees with Sigmond et al. to within 0.05 °C (see
   `outputs/lineage_pairs.csv`). The pairing uses CanESM5 r1i1p2f1, which is CanESM5.0-p2 and unrelated to
   CanESM5.1-p2 despite the shared label. Its ECS is within 0.03 °C of r1i1p1f1 (`outputs/cmip6_sensitivity.csv`).
-- CAS-ESM2-1-CSM ← CAS-ESM2-0 is "untested". The Pangeo archive has no `rsdt` or `rsut` for CAS-ESM2-0, so its
-  ECS cannot be recomputed, and neither Zelinka v2.2 nor H22 gives a value (H22 notes that some of its
-  experiments were retracted). AR6 Table 7.SM.5 lists ECS 3.51 °C and TCR 2.04 °C, which are not used here.
+- CAS-ESM2-1-CSM ← CAS-ESM2-0 is the one comparison that does not rest on our own global means, and is marked * in
+  the figures and the report. The Pangeo archive has no `rsdt` or `rsut` for CAS-ESM2-0, and neither Zelinka v2.2 nor
+  H22 gives an ECS. We use the global annual anomalies of
+  [Fredriksen et al. (2023)](https://doi.org/10.1029/2023GL102916), copied to `reference/fredriksen2023/` (r1i1p1f1),
+  with our Gregory fit and TCR definition (`outputs/cmip6_external_sensitivity.csv`): ECS 3.42 °C (5–95 % range
+  3.36–3.50) and TCR 2.12 °C, against 3.51 and 2.04 °C in AR6 Table 7.SM.5. CAS-ESM2-1-CSM therefore counts as higher
+  (3.71 °C, 3.65–3.77). Caveats:
+  - The control correction is the authors' (a linear fit to the whole piControl), not §2.3. For the nine CMIP6 runs in
+    `outputs/cmip6_sensitivity.csv`, their anomalies give ECS within 0.06 °C and TCR within 0.06 °C of our values.
+  - The branch year is not known. The CMIP6 files give a default branch time (0 in both parent and child), which the
+    anomalies take as control year 1. Recomputing from the same authors' annual means with branch years 1, 100, 200,
+    300 and 400 gives ECS 3.38–3.48 °C, with no 5–95 % range above 3.57 °C, so "higher" does not depend on it. TCR
+    is less certain (1.98–2.14 °C).
+  - H22 notes that some CAS-ESM2-0 experiments were retracted, including `1pctCO2`. We have not established whether
+    `abrupt-4xCO2` or `piControl` are affected.
 - The other predecessor values are recomputed with the same code (`outputs/lineage_pairs.csv`).
 - "Lower ECS" (headline) requires the two models' 5–95 % regression ranges not to overlap; the
   looser test (predecessor's central value outside the CMIP7 range) is the sensitivity. A missing

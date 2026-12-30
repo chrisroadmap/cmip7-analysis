@@ -113,5 +113,7 @@ Hausfather et al. 2022 supporting data, one member each). They are not part of t
   [GitHub](https://github.com/mzelinka/cmip56_forcing_feedback_ecs) (no licence file, so `sensitivity.py`
   downloads it by tag instead of shipping it); IPCC AR6 WGI Table 7.SM.5
   (values transcribed into `reference/*.csv`, source noted in each header). The H22 workbook is CC-BY-4.0.
+- CAS-ESM2-0 annual anomalies (`reference/fredriksen2023/`): [Fredriksen et al. (2023)](https://doi.org/10.1029/2023GL102916),
+  [GitHub](https://github.com/Hegebf/CMIP6-forcing), MIT licence (included there). See METHODS §2.8 for the caveats.
 
 Code: [MIT licence](LICENSE). Derived model data keep the licences of the CMIP6/CMIP7 output they come from.

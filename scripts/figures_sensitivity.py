@@ -25,8 +25,10 @@ LINEAGE = {"CanESM6-0-MR": ("CanESM5", "r1i1p1f1"), "CanESM5-1": ("CanESM5", "r1
            "UKCM2a-0-HH": ("HadGEM3-GC31-MM", "r1i1p1f3"), "ACCESS-ESM1-6": ("ACCESS-ESM1-5", "r1i1p1f1"),
            "FGOALS-g3-5": ("FGOALS-g3", "r1i1p1f1"),
            "MRI-ESM3-4": ("MRI-ESM2-0", "r1i1p1f1"),
-           "CAS-ESM2-1-CSM": ("CAS-ESM2-0", "r1i1p1f1")}   # no ECS to compare with, so "untested" (METHODS §2.8)
+           "CAS-ESM2-1-CSM": ("CAS-ESM2-0", "r1i1p1f1")}   # from published anomalies (METHODS §2.8)
 AR6 = {"ECS": (3.0, (2.5, 4.0), (2.0, 5.0)), "TCR": (1.8, (1.4, 2.2), (1.2, 2.4))}
+CAVEAT = ("\n* Anomalies computed by Fredriksen et al. (2023), not by our code; some CAS-ESM2-0 runs, including 1pctCO2, "
+          "were retracted.")
 C7 = S.SLOTS[0]
 C6 = "#8d8c86"
 LABEL_OFFSET = {"UKESM1-3-LL": (0, 7, "center"), "CanESM6-0-MR": (0, 7, "center"), "CanESM5-1": (6, -8, "left")}
@@ -35,6 +37,10 @@ LABEL_OFFSET = {"UKESM1-3-LL": (0, 7, "center"), "CanESM6-0-MR": (0, 7, "center"
 def pairs():
     c7 = pd.read_csv(OUT / "cmip7_sensitivity.csv")
     c6 = pd.read_csv(OUT / "cmip6_sensitivity.csv")
+    # predecessors from anomalies computed by others, marked * in the figures
+    ext = pd.read_csv(OUT / "cmip6_external_sensitivity.csv").rename(columns={
+        "TCR": "TCR_linear", **{k: f"{k}_rm21" for k in ("ECS", "ECS_p05", "ECS_p95", "F2x", "lambda")}})
+    c6 = pd.concat([c6.assign(source="recomputed"), ext], ignore_index=True)
     ref = pd.read_csv(ROOT / "reference" / "hausfather2022_cmip6_ecs_tcr.csv", comment="#")
     ref = ref[~ref.copy_of_other_model].set_index("model")
     rows = []
@@ -53,7 +59,7 @@ def pairs():
                      "pred_TCR": p.TCR_linear if p is not None else ref.loc[pm, "TCR"] if pm else np.nan,
                      "pred_F2x": p.F2x_rm21 if p is not None else np.nan,
                      "pred_lambda": p.lambda_rm21 if p is not None else np.nan,
-                     "pred_source": "recomputed" if p is not None else "H22 published" if pm else "none"})
+                     "pred_source": p.source if p is not None else "H22 published" if pm else "none"})
     df = pd.DataFrame(rows)
     df["dECS"] = df.ECS - df.pred_ECS
     df["dTCR"] = df.TCR - df.pred_TCR
@@ -68,6 +74,15 @@ def pairs():
     df.loc[df.predecessor == "", ["ECS_change", "ECS_change_single_range"]] = "no predecessor"
     df.to_csv(OUT / "lineage_pairs.csv", index=False)
     return df, ref
+
+
+def starred(r):
+    """Predecessor name, with * if its anomalies were computed by others."""
+    return r.predecessor + ("" if r.pred_source in ("recomputed", "none") else "*")
+
+
+def caveat(df):
+    return "" if df.pred_source.isin(["recomputed", "none"]).all() else CAVEAT
 
 
 def ar6_bands(ax, key, label=True):
@@ -105,7 +120,7 @@ def fig04(df, ref):
             ax.text(v, y + 0.3, f"{v:.2f}", fontsize=6, ha="center", va="bottom", color=S.OBS, zorder=6)
         ax.set_xlabel(f"{key} (°C)")
         ax.grid(axis="y", visible=False)
-    ylabels = [f"{r.model}\n" + (f"← {r.predecessor}" if r.predecessor else "(no clear predecessor)") for _, r in df.iterrows()] + [f"CMIP6 (n={n6['ECS']}/{n6['TCR']})"]
+    ylabels = [f"{r.model}\n" + (f"← {starred(r)}" if r.predecessor else "(no clear predecessor)") for _, r in df.iterrows()] + [f"CMIP6 (n={n6['ECS']}/{n6['TCR']})"]
     axs[0].set_yticks(list(range(len(df))) + [len(df) + 0.9], ylabels, fontsize=6.5)
     axs[0].set_ylim(-0.7, len(df) + 1.5)
     axs[0].set_xlim(1.5, 6.2)
@@ -129,7 +144,7 @@ def fig04(df, ref):
              f"very likely range (2–5 °C).\nECS: Gregory regression, 150 yr abrupt-4xCO2. TCR: 1pctCO2 years 61–80. "
              f"Lower = 5–95% regression ranges do not overlap ({nb1} if only the\npredecessor's central value must "
              f"lie outside the CMIP7 range" + (f"; {nun} pair untested" if nun else "") + "). Predecessor pairings by "
-             "model family (our assumption).", gap=0.06)
+             "model family (our assumption)." + caveat(df), gap=0.06)
     S.save(fig, FIG / "fig04_ecs_tcr_vs_cmip6")
 
 
@@ -154,7 +169,7 @@ def fig05(df):
             ax.plot(x, a + b * x, color=c, lw=1.1, zorder=4)
         ax.axhline(0, color=S.INK2, lw=0.5)
         ax.set_title(r.model, loc="left", fontweight="bold", pad=3)
-        ax.text(0.97, 0.95, f"ECS {r.ECS:.2f} °C\n" + (f"{r.predecessor}: " + (f"{r.pred_ECS:.2f} °C" if np.isfinite(r.pred_ECS) else "n/a")
+        ax.text(0.97, 0.95, f"ECS {r.ECS:.2f} °C\n" + (f"{starred(r)}: " + (f"{r.pred_ECS:.2f} °C" if np.isfinite(r.pred_ECS) else "n/a")
                                              if r.predecessor else "no clear predecessor"), transform=ax.transAxes,
                 ha="right", va="top", fontsize=6.3, color=S.INK2, linespacing=1.4)
         ax.set_xlim(0, 12.5)
@@ -169,7 +184,8 @@ def fig05(df):
     fig.tight_layout(rect=(0, 0.02, 1, 0.88))
     S.titles(fig, "Gregory regressions for CMIP7 abrupt-4xCO2 runs",
              "Annual-mean TOA imbalance vs surface warming, years 1–150, anomalies vs a 21-yr running mean of "
-             "the contemporaneous piControl.\nThe x-intercept of each line is twice the ECS.", gap=0.05)
+             "the contemporaneous piControl.\nThe x-intercept of each line is twice the ECS." +
+             caveat(df), gap=0.05)
     S.save(fig, FIG / "fig05_gregory")
 
 
