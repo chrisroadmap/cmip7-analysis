@@ -11,6 +11,7 @@ Conventions (METHODS.md §2.3–2.5):
                  Meehl et al. 2020; reproduces AR6 to <=0.004 degC on the validation set);
                  rm21 and mean as sensitivities.
 Outputs: outputs/cmip6_sensitivity.csv, outputs/cmip7_sensitivity.csv,
+         outputs/cmip6_external_sensitivity.csv (predecessors from published anomalies, METHODS.md §2.8),
          derived/gregory/<model>_<member>.csv (annual ΔT, ΔN pairs, rm21)
 """
 import sys, json
@@ -35,7 +36,26 @@ CMIP7 = [("CanESM6-0-MR", "r1i1p1f1", "r1i1p1f1"), ("CanESM5-1", "r1i1p2f1", "r1
          ("UKESM1-3-LL", "r1i1p1f1", "r1i1p1f1"), ("UKCM2-0-LL", "r1i1p1f1", "r1i1p1f1"),
          ("UKCM2a-0-HH", "r1i1p1f1", "r1i1p1f1"), ("ACCESS-ESM1-6", "r1i1p1f1", "r1i1p1f1"),
          ("FGOALS-g3-5", "r1i1p1f1", "r1i1p1f1"),
-         ("MRI-ESM3-4", "r1i1p1f1", "r1i1p1f1")]
+         ("MRI-ESM3-4", "r1i1p1f1", "r1i1p1f1"), ("CAS-ESM2-1-CSM", "r3i1p1f1", "r1i1p1f1")]
+
+
+# CMIP6 predecessors that cannot be recomputed from Pangeo: (model, member, directory of published annual
+# anomalies, source). Their control correction is the authors', not ours (METHODS.md §2.8).
+EXTERNAL = [("CAS-ESM2-0", "r1i1p1f1", "fredriksen2023", "Fredriksen et al. 2023 anomalies")]
+
+
+def run_external(model, mem, folder, source):
+    """ECS and TCR from annual anomalies that were published with the control already removed."""
+    def anom(exp):
+        return pd.read_csv(L.ROOT / "reference" / folder / f"{model}_{exp}_{mem}_anomalies.csv", index_col=0)
+
+    a = anom("abrupt-4xCO2").iloc[:150]
+    if len(a) < 150:
+        raise ValueError(f"{model}: only {len(a)} years of abrupt-4xCO2")
+    dT, dN = a.tas.to_numpy(), (a.rsdt - a.rsut - a.rlut).to_numpy()
+    pd.DataFrame({"year": np.arange(1, 151), "dT": dT, "dN": dN}).to_csv(GDIR / f"{model}_{mem}.csv", index=False)
+    return {"model": model, "member": mem, "source": source, **L.gregory(dT, dN),
+            "TCR": L.tcr(anom("1pctCO2").tas.to_numpy())}
 
 
 def net(load, *args):
@@ -177,6 +197,7 @@ def main(mode):
                 rows.append({"model": m, "member": mem, "abrupt_note": f"piControl: {e}"})
         df = pd.DataFrame(rows)
         df.to_csv(OUT / "cmip7_sensitivity.csv", index=False)
+        pd.DataFrame([run_external(*e) for e in EXTERNAL]).to_csv(OUT / "cmip6_external_sensitivity.csv", index=False)
     with pd.option_context("display.width", 250, "display.max_columns", 50, "display.max_rows", 200):
         print(df.round(3).T.to_string())
     if mode == "cmip7":
