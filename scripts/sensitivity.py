@@ -35,7 +35,7 @@ CMIP7 = [("CanESM6-0-MR", "r1i1p1f1", "r1i1p1f1"), ("CanESM5-1", "r1i1p2f1", "r1
          ("UKESM1-3-LL", "r1i1p1f1", "r1i1p1f1"), ("UKCM2-0-LL", "r1i1p1f1", "r1i1p1f1"),
          ("UKCM2a-0-HH", "r1i1p1f1", "r1i1p1f1"), ("ACCESS-ESM1-6", "r1i1p1f1", "r1i1p1f1"),
          ("FGOALS-g3-5", "r1i1p1f1", "r1i1p1f1"),
-         ("MRI-ESM3-4", "r1i1p1f1", "r1i1p1f1")]
+         ("MRI-ESM3-4", "r1i1p1f1", "r1i1p1f1"), ("CAS-ESM2-1-CSM", "r3i1p1f1", "r1i1p1f1")]
 
 
 def net(load, *args):

@@ -89,7 +89,7 @@ is ongoing daily; every number here is specific to that snapshot and will change
 | UKCM2-0-LL | UKNCSP | 21 | – | 4/5/1 | – | ✓ | ✓ |
 | UKCM2a-0-HH | UKNCSP | 3 | – | 2/–/2 | – | ✓ | ✓ |
 | ACCESS-ESM1-6 | ACCESS-Consortium | 10 | 30 | 10/–/10 | 30/–/30 | ✓ | ✓ |
-| CAS-ESM2-1-CSM | CAS | 1 | – | – (vl `tas` 3-hourly only) | – | piCtl only | – |
+| CAS-ESM2-1-CSM | CAS | 1 | – | – (vl `tas` 3-hourly only) | – | ✓ (4xCO2 r3) | – |
 | EC-Earth3-ESM-1-1 | EC-Earth-Consortium | – | 2 | – | 2/–/2 | – | – |
 | CNRM-ESM2-1e | CNRM-CERFACS | 1 (r2) | – (r6 has tmaxavg/tminavg only) | – | – | – | – |
 | KACE-2-0-G | NIMS-KMA | 3 | – | 3/–/3 | – | – | – |
@@ -136,6 +136,9 @@ is ongoing daily; every number here is specific to that snapshot and will change
     z = 1.37) and 1.33 °C (`esm-hist`, z = 1.82). It counts as warmer than observed only with the
     segment drift correction (§2.6), where both tracks exceed the threshold. It is in the EEI analysis
     (2005–2019, as the runs end in 2021) and is consistent with observations there.
+  - **CAS-ESM2-1-CSM** (CAS) has `abrupt-4xCO2` as r3i1p1f1 only (300 years; `tas`, `rsdt`, `rsut`, `rlut`,
+    checksum-verified). It declares `piControl` r1i1p1f1 (model years 1–550) as parent and branches at
+    control year 200. ECS is 3.71 °C (5–95 % range 3.65–3.77). There is no `1pctCO2`, so no TCR.
   - **IPSL-CM7A** (IPSL) has `historical` r1i1p1f1 (`tas`, `rsdt`, `rsut`, `rlut`, 1850–2021) and
     `1pctCO2` r1i1p1f1 (`tas`, 1850–1999), each on grids g245 (lon-lat, used) and g243 (native
     icosahedral, cross-check; area weights, above), all acquired and checksum-verified. The historical
@@ -407,7 +410,7 @@ historical to the scenario in 2016, and its 2010s decade mean covers 2016–2019
 Place each CMIP7 ECS/TCR on the CMIP6 distribution (H22), with AR6 assessed ranges. Lineage
 predecessors present in the CMIP6 table are marked for context (CanESM5 → CanESM5-1, CanESM6-0-MR;
 UKESM1-0-LL → UKESM1-3-LL; HadGEM3-GC31-LL/MM → UKCM2-0-LL / UKCM2a-0-HH; ACCESS-ESM1-5 → ACCESS-ESM1-6;
-CNRM-ESM2-1 → CNRM-ESM2-1e; FGOALS-g3 → FGOALS-g3-5; MRI-ESM2-0 → MRI-ESM3-4). With ≤ 8 CMIP7 models, no inferential test of a CMIP6→CMIP7 shift is
+CNRM-ESM2-1 → CNRM-ESM2-1e; FGOALS-g3 → FGOALS-g3-5; MRI-ESM2-0 → MRI-ESM3-4; CAS-ESM2-0 → CAS-ESM2-1-CSM). With ≤ 9 CMIP7 models, no inferential test of a CMIP6→CMIP7 shift is
 attempted.
 - A CMIP7 model with no clear predecessor (not listed in `LINEAGE`) is still shown with its ECS and TCR,
   without a comparison, and is left out of the predecessor counts.
@@ -423,7 +426,10 @@ attempted.
   in the CMIP6 ensembles (H22, AR6). Our CMIP7 value agrees with Sigmond et al. to within 0.05 °C (see
   `outputs/lineage_pairs.csv`). The pairing uses CanESM5 r1i1p2f1, which is CanESM5.0-p2 and unrelated to
   CanESM5.1-p2 despite the shared label. Its ECS is within 0.03 °C of r1i1p1f1 (`outputs/cmip6_sensitivity.csv`).
-- Predecessor values are recomputed with the same code (`outputs/lineage_pairs.csv`).
+- CAS-ESM2-1-CSM ← CAS-ESM2-0 is "untested". The Pangeo archive has no `rsdt` or `rsut` for CAS-ESM2-0, so its
+  ECS cannot be recomputed, and neither Zelinka v2.2 nor H22 gives a value (H22 notes that some of its
+  experiments were retracted). AR6 Table 7.SM.5 lists ECS 3.51 °C and TCR 2.04 °C, which are not used here.
+- The other predecessor values are recomputed with the same code (`outputs/lineage_pairs.csv`).
 - "Lower ECS" (headline) requires the two models' 5–95 % regression ranges not to overlap; the
   looser test (predecessor's central value outside the CMIP7 range) is the sensitivity. A missing
   predecessor is "untested". Both ranges are within-realisation regression ranges and exclude

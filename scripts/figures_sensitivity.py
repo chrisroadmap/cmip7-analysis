@@ -24,7 +24,8 @@ LINEAGE = {"CanESM6-0-MR": ("CanESM5", "r1i1p1f1"), "CanESM5-1": ("CanESM5", "r1
            "UKESM1-3-LL": ("UKESM1-0-LL", "r1i1p1f2"), "UKCM2-0-LL": ("HadGEM3-GC31-LL", "r1i1p1f3"),
            "UKCM2a-0-HH": ("HadGEM3-GC31-MM", "r1i1p1f3"), "ACCESS-ESM1-6": ("ACCESS-ESM1-5", "r1i1p1f1"),
            "FGOALS-g3-5": ("FGOALS-g3", "r1i1p1f1"),
-           "MRI-ESM3-4": ("MRI-ESM2-0", "r1i1p1f1")}
+           "MRI-ESM3-4": ("MRI-ESM2-0", "r1i1p1f1"),
+           "CAS-ESM2-1-CSM": ("CAS-ESM2-0", "r1i1p1f1")}   # no ECS to compare with, so "untested" (METHODS §2.8)
 AR6 = {"ECS": (3.0, (2.5, 4.0), (2.0, 5.0)), "TCR": (1.8, (1.4, 2.2), (1.2, 2.4))}
 C7 = S.SLOTS[0]
 C6 = "#8d8c86"
