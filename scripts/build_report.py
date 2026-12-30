@@ -249,7 +249,7 @@ def main():
     warm_any = set(t.max()[t.max() > 1.645].index)
     n_proj_warm = len(set(proj.model) & warm_any)
     n_late_larger = int((lp.ECS_21_150 > lp.ECS).sum())
-    inst = man.drop_duplicates("source_id").institution_id
+    inst = man[man.source_id.isin(used)].drop_duplicates("source_id").institution_id
     n_ukcaau = int(inst.isin(["CCCma", "UKNCSP", "MOHC", "NERC", "ACCESS-Consortium", "CSIRO"]).sum())
     _rng = sp.groupby(["model", "track"]).agg(r=("dT_2015_2024", lambda x: x.max() - x.min()), n=("n_common", "min"))
     sp_rng = _rng.r.max()
@@ -479,9 +479,9 @@ ul {{ margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }}
   {moved}
   <div class="eyebrow">Working note · ESGF snapshot {SNAPSHOT}</div>
   <h1>CMIP7 first look: warming and climate sensitivity</h1>
-  <p class="lede">The first {n_used} CMIP7 models on ESGF with usable output, compared with the GSAT ensemble over the historical
+  <p class="lede">{n_used} of the {n_models} CMIP7 models on ESGF so far have usable output. They are compared with the GSAT ensemble over the historical
   period and with CMIP6 for effective climate sensitivity (ECS) and transient climate response (TCR). The sample is
-  small ({n_ukcaau} of {n_models} models on ESGF are from UK, Canadian and Australian centres), so these are model-by-model results, not an ensemble
+  small ({n_ukcaau} of the {n_used} models analysed are from UK, Canadian and Australian centres), so these are model-by-model results, not an ensemble
   assessment.{esc(pend_txt)}</p>
   <div class="meta"><span>{n_used} models analysed ({n_models} on ESGF)</span><span>{n_got:,} of {n_files:,} files · {gb:.0f} GB streamed</span>
   <span>{len(dst):,} datasets · all CC-BY-4.0</span><span>temperatures in °C vs 1850–1900</span>
